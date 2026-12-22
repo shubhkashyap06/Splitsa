@@ -22,6 +22,7 @@ import '../config/app_config.dart';
 import '../../features/auth/presentation/auth_gate.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/insights/presentation/insights_screen.dart';
+import '../../features/messages/presentation/message_import_screen.dart';
 import '../../features/onboarding/presentation/email_otp_screen.dart';
 import '../../features/onboarding/presentation/onboarding_carousel_screen.dart';
 import '../../features/pots/presentation/pots_screen.dart';
@@ -199,6 +200,11 @@ GoRouter appRouter(Ref ref) {
       ),
 
       // ── Pushed screens (hide tab bar) ─────────────────────────────────
+      GoRoute(
+        path: '/messages',
+        name: 'messages',
+        builder: (ctx, state) => const MessageImportScreen(),
+      ),
       GoRoute(
         path: '/profile',
         name: 'profile',
