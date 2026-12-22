@@ -129,21 +129,6 @@ class _RingPainter extends CustomPainter {
         false,
         progressPaint,
       );
-
-      // Traveling spark at the arc's leading edge
-      final sparkAngle = startAngle + sweep;
-      final sparkX = center.dx + radius * math.cos(sparkAngle);
-      final sparkY = center.dy + radius * math.sin(sparkAngle);
-      final sparkPaint = Paint()
-        ..color = color
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
-      canvas.drawCircle(Offset(sparkX, sparkY), strokeWidth * 0.6, sparkPaint);
-      // Solid center on top of glow
-      canvas.drawCircle(
-        Offset(sparkX, sparkY),
-        strokeWidth * 0.35,
-        Paint()..color = Colors.white,
-      );
     }
   }
 

@@ -73,7 +73,7 @@ class ProfileScreen extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(100),
                       ),
                       child: Text(
-                        'Member since ${profile.createdAt.year} · potli fam 🎒',
+                        'Member since ${profile.createdAt.year}',
                         style: AppTextStyles.bodySmall,
                       ),
                     ),
@@ -225,7 +225,7 @@ class ProfileScreen extends ConsumerWidget {
                   },
                   child: Container(
                     padding: const EdgeInsets.all(AppSpacing.lg),
-                    decoration: AppColors.cardDecoration(radius: 20).copyWith(
+                    decoration: AppColors.cardDecoration().copyWith(
                       border: Border.all(
                         color: mode == current
                             ? AppColors.jade
@@ -351,7 +351,7 @@ class _SettingsRowState extends State<_SettingsRow> {
           color: _pressed
               ? AppColors.textPrimary.withValues(alpha: 0.04)
               : Colors.transparent,
-          border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
+          border: Border(bottom: BorderSide(color: AppColors.hairline)),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
@@ -375,7 +375,8 @@ class _SettingsRowState extends State<_SettingsRow> {
               ),
             ),
             if (widget.value != null)
-              Flexible(
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 160),
                 child: Text(
                   widget.value!,
                   style: AppTextStyles.bodySmall,

@@ -65,7 +65,7 @@ class _ContributeSheetState extends ConsumerState<ContributeSheet> {
       Navigator.of(context).pop(true);
       messenger.showSnackBar(
         SnackBar(
-          content: Text('${formatPaise(paise)} moved to your pot 🌱'),
+          content: Text('${formatPaise(paise)} moved to your pot'),
           backgroundColor: AppColors.card,
           behavior: SnackBarBehavior.floating,
         ),
@@ -121,7 +121,7 @@ class _ContributeSheetState extends ConsumerState<ContributeSheet> {
                           ? AppColors.jade.withValues(alpha: 0.5)
                           : AppColors.textPrimary.withValues(alpha: 0.07),
                     ),
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
                     children: [

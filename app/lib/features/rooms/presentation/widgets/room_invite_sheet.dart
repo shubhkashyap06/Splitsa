@@ -7,6 +7,7 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/money.dart';
 import '../../../../data/remote/session.dart';
 import '../../../../data/repositories/room_repository.dart';
 import '../../../../shared/widgets/avatar_widget.dart';
@@ -295,9 +296,9 @@ class _InviteTabState extends ConsumerState<_InviteTab> {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
           decoration: BoxDecoration(
-            border: Border.all(color: AppColors.cardBorder),
+            border: Border.all(color: AppColors.cardBorder, width: 1.3),
             boxShadow: AppColors.cardShadow,
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Column(
             children: [
@@ -425,9 +426,9 @@ class _JoinTabState extends ConsumerState<_JoinTab> {
         Container(
           padding: const EdgeInsets.all(AppSpacing.lg),
           decoration: BoxDecoration(
-            border: Border.all(color: AppColors.cardBorder),
+            border: Border.all(color: AppColors.cardBorder, width: 1.3),
             boxShadow: AppColors.cardShadow,
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
             children: [
@@ -480,13 +481,5 @@ class _JoinTabState extends ConsumerState<_JoinTab> {
     );
   }
 
-  static Color _toneForName(String n) {
-    final tones = [
-      AppColors.marigold,
-      AppColors.jade,
-      AppColors.rust,
-      Color(0xFF7A86FF),
-    ];
-    return tones[n.hashCode.abs() % tones.length];
-  }
+  static Color _toneForName(String n) => toneFor(n);
 }

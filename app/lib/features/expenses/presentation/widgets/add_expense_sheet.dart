@@ -355,7 +355,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
       height: MediaQuery.sizeOf(context).height * 0.95,
       decoration: BoxDecoration(
         color: AppColors.background,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Column(
@@ -636,7 +636,7 @@ class _LightTextField extends StatelessWidget {
       fillColor: AppColors.card,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(10),
         borderSide: BorderSide.none,
       ),
     ),
@@ -876,7 +876,7 @@ class _NumKeyState extends State<_NumKey> {
         duration: const Duration(milliseconds: 80),
         decoration: BoxDecoration(
           color: _pressed ? AppColors.fog : AppColors.card,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(10),
         ),
         alignment: Alignment.center,
         child: widget.label == 'back'
@@ -910,7 +910,7 @@ class _SplitModeTabs extends StatelessWidget {
     const labels = ['Equally', 'Unequally', 'Percentage'];
     return Container(
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
+        border: Border(bottom: BorderSide(color: AppColors.hairline)),
       ),
       child: Row(
         children: labels.asMap().entries.map((e) {

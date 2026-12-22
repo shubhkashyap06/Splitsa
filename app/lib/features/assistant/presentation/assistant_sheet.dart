@@ -16,8 +16,15 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/split_amount.dart';
+import '../../../data/local/database.dart';
 import '../../../data/local/local_streams.dart';
 import '../../../data/remote/session.dart';
+import '../../../shared/widgets/avatar_widget.dart';
+import '../../../shared/widgets/icon_badge.dart';
+import '../../../shared/widgets/motion.dart';
+import '../../../shared/widgets/potli_face.dart';
+import '../../../shared/widgets/sheets.dart';
 import '../../expenses/presentation/add_flow.dart';
 import '../../expenses/presentation/widgets/expense_type_sheet.dart';
 import '../../pots/application/pot_providers.dart';
@@ -63,8 +70,8 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
   final _tts = FlutterTts();
   final _messages = <_Msg>[
     const _Msg(
-      'Hi! Tap the mic and tell me what you spent, or ask how your month '
-      'is going.',
+      'Hi, I’m Potli. Tell me what you spent, or ask how your month is '
+      'going.',
       fromUser: false,
     ),
   ];
@@ -248,37 +255,30 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
   Widget build(BuildContext context) {
     final height = MediaQuery.sizeOf(context).height;
     return Container(
-      height: height * 0.86,
+      height: height * 0.94,
       decoration: BoxDecoration(
         color: AppColors.background,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: SafeArea(
         top: false,
         child: Column(
           children: [
-            const SizedBox(height: AppSpacing.md),
-            Container(
-              width: 40,
-              height: 6,
-              decoration: BoxDecoration(
-                color: AppColors.textPrimary.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(100),
-              ),
-            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xl,
-                AppSpacing.md,
-                AppSpacing.md,
-                0,
-              ),
+              padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
               child: Row(
                 children: [
-                  Icon(Icons.auto_awesome, color: AppColors.jade, size: 20),
-                  const SizedBox(width: AppSpacing.sm),
+                  IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: Icon(Icons.close, color: AppColors.textPrimary),
+                  ),
                   Expanded(
-                    child: Text('Assistant', style: AppTextStyles.titleMedium),
+                    child: Text(
+                      'Tell Potli',
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.titleSmall,
+                    ),
                   ),
                   IconButton(
                     tooltip: _speak ? 'Mute replies' : 'Read replies aloud',
@@ -287,30 +287,18 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
                       if (!_speak) _stopTts();
                     },
                     icon: Icon(
-                      _speak ? Icons.volume_up_rounded : Icons.volume_off,
-                      color: AppColors.textSecondary,
+                      _speak ? Icons.volume_up_outlined : Icons.volume_off,
+                      color: AppColors.textPrimary,
                     ),
-                  ),
-                  IconButton(
-                    tooltip: 'Close',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: Icon(Icons.close, color: AppColors.textSecondary),
                   ),
                 ],
               ),
             ),
-            _QuickActions(
-              onAsk: _submit,
-              onImport: _openImport,
-              onManual: _openFullForm,
-            ),
+            PotliFace(size: 84, listening: _listening),
             Expanded(
               child: ListView(
                 controller: _scroll,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xl,
-                  vertical: AppSpacing.md,
-                ),
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
                 children: [
                   for (final m in _messages) _Bubble(msg: m),
                   if (_draft != null)
@@ -324,6 +312,12 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
                         _draft = null;
                         _error = null;
                       }),
+                    )
+                  else
+                    _Suggestions(
+                      onAsk: _submit,
+                      onImport: _openImport,
+                      onManual: _openFullForm,
                     ),
                 ],
               ),
@@ -343,8 +337,8 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
 
 // ── Pieces ─────────────────────────────────────────────────────────────────
 
-class _QuickActions extends StatelessWidget {
-  const _QuickActions({
+class _Suggestions extends StatelessWidget {
+  const _Suggestions({
     required this.onAsk,
     required this.onImport,
     required this.onManual,
@@ -355,44 +349,62 @@ class _QuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget chip(IconData icon, String label, VoidCallback onTap) => Padding(
-      padding: const EdgeInsets.only(right: AppSpacing.sm),
-      child: ActionChip(
-        avatar: Icon(icon, size: 16, color: AppColors.textSecondary),
-        label: Text(label, style: AppTextStyles.bodySmall),
-        onPressed: onTap,
-        backgroundColor: AppColors.textPrimary.withValues(alpha: 0.05),
-        side: BorderSide(color: AppColors.textPrimary.withValues(alpha: 0.08)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      ),
-    );
+    Widget chip(String label, VoidCallback onTap, [IconData? icon]) =>
+        ActionChip(
+          avatar: icon == null
+              ? null
+              : Icon(icon, size: 16, color: AppColors.textPrimary),
+          label: Text(
+            label,
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textPrimary,
+              fontFamily: AppTextStyles.family(FontWeight.w700),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          onPressed: onTap,
+          backgroundColor: AppColors.card,
+          side: BorderSide(color: AppColors.cardBorder, width: 1.3),
+          shape: const StadiumBorder(),
+        );
 
-    return SizedBox(
-      height: 48,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-        children: [
-          chip(
-            Icons.group_outlined,
-            'Add split',
-            () => onManual(ExpenseType.split),
-          ),
-          chip(
-            Icons.account_balance_wallet_outlined,
-            'Add personal',
-            () => onManual(ExpenseType.personal),
-          ),
-          chip(Icons.sms_outlined, 'Bank messages', onImport),
-          chip(
-            Icons.pie_chart_outline,
-            'How much left?',
-            () => onAsk('How much is left this month?'),
-          ),
-          chip(Icons.swap_horiz, 'Who owes me?', () => onAsk('Who owes me?')),
-          chip(Icons.help_outline, 'Help', () => onAsk('help')),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: AppSpacing.md),
+        Text('You can say', style: AppTextStyles.bodySemibold),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 7,
+          runSpacing: 2,
+          children: [
+            chip('Chai 20', () => onAsk('Chai 20')),
+            chip('How much is left?', () => onAsk('How much is left?')),
+            chip('Who owes me?', () => onAsk('Who owes me?')),
+            chip('What else?', () => onAsk('help')),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text('Or do it by hand', style: AppTextStyles.bodySemibold),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 7,
+          runSpacing: 2,
+          children: [
+            chip(
+              'Split a bill',
+              () => onManual(ExpenseType.split),
+              Icons.group_outlined,
+            ),
+            chip(
+              'Just for me',
+              () => onManual(ExpenseType.personal),
+              Icons.person_outline,
+            ),
+            chip('Bank messages', onImport, Icons.sms_outlined),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -404,22 +416,29 @@ class _Bubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mine = msg.fromUser;
+    const round = Radius.circular(20);
+    const tail = Radius.circular(4);
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.78,
+          maxWidth: MediaQuery.sizeOf(context).width * 0.8,
         ),
         decoration: BoxDecoration(
-          color: mine ? AppColors.btn : AppColors.card,
-          border: mine ? null : Border.all(color: AppColors.cardBorder),
-          borderRadius: BorderRadius.circular(18),
+          color: mine ? AppColors.btn : AppColors.fog,
+          borderRadius: BorderRadius.only(
+            topLeft: round,
+            topRight: round,
+            bottomLeft: mine ? round : tail,
+            bottomRight: mine ? tail : round,
+          ),
         ),
         child: Text(
           msg.text,
-          style: AppTextStyles.bodyMedium.copyWith(
+          style: AppTextStyles.bodyLarge.copyWith(
+            height: 1.3,
             color: mine ? AppColors.onBtn : AppColors.textPrimary,
           ),
         ),
@@ -428,7 +447,8 @@ class _Bubble extends StatelessWidget {
   }
 }
 
-/// What the assistant understood — every field editable before saving.
+/// What the assistant understood. An expense shows as a plain summary first;
+/// "Change" opens the same details as editable fields.
 class _DraftCard extends ConsumerStatefulWidget {
   const _DraftCard({
     required this.draft,
@@ -454,6 +474,7 @@ class _DraftCardState extends ConsumerState<_DraftCard> {
     text: _rupees(widget.draft.amountPaise),
   );
   late final _desc = TextEditingController(text: widget.draft.description);
+  bool _editing = false;
 
   static String _rupees(int paise) =>
       paise % 100 == 0 ? '${paise ~/ 100}' : (paise / 100).toStringAsFixed(2);
@@ -464,6 +485,7 @@ class _DraftCardState extends ConsumerState<_DraftCard> {
     if (!identical(old.draft, widget.draft)) {
       _amount.text = _rupees(widget.draft.amountPaise);
       _desc.text = widget.draft.description;
+      _editing = false;
     }
   }
 
@@ -475,8 +497,8 @@ class _DraftCardState extends ConsumerState<_DraftCard> {
   }
 
   String get _title => switch (widget.draft.action) {
-    AssistantAction.addPersonal => 'Personal expense',
-    AssistantAction.addSplit => 'Split expense',
+    AssistantAction.addPersonal => 'Just for you',
+    AssistantAction.addSplit => 'Split a bill',
     AssistantAction.setBudget => 'Monthly budget',
     AssistantAction.setSalary => 'Monthly salary',
     AssistantAction.addToPot => 'Move to pot',
@@ -498,19 +520,27 @@ class _DraftCardState extends ConsumerState<_DraftCard> {
         (d.action != AssistantAction.addSplit || room != null) &&
         (d.action != AssistantAction.addToPot || d.potId != null);
 
+    // Nothing missing: show the summary. Otherwise go straight to the fields.
+    if (d.isExpense && canSave && !_editing && widget.error == null) {
+      return _DraftSummary(
+        draft: d,
+        room: room,
+        me: me,
+        profiles: profiles,
+        onSave: widget.onSave,
+        onChange: () => setState(() => _editing = true),
+        onCancel: widget.onCancel,
+      );
+    }
+
     return Container(
       margin: const EdgeInsets.only(top: AppSpacing.sm, bottom: AppSpacing.lg),
       padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.jade.withValues(alpha: 0.5)),
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: AppColors.cardShadow,
-      ),
+      decoration: AppColors.cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(_title.toUpperCase(), style: AppTextStyles.labelCaps),
+          Text(_title, style: AppTextStyles.titleSmall),
           const SizedBox(height: AppSpacing.md),
 
           // Personal ⇄ split toggle for expenses.
@@ -573,7 +603,7 @@ class _DraftCardState extends ConsumerState<_DraftCard> {
 
           if (d.action == AssistantAction.addSplit) ...[
             const SizedBox(height: AppSpacing.md),
-            Text('ROOM', style: AppTextStyles.labelSmall),
+            Text('Room', style: AppTextStyles.labelSmall),
             const SizedBox(height: AppSpacing.xs),
             if (rooms.isEmpty)
               Text(
@@ -598,7 +628,7 @@ class _DraftCardState extends ConsumerState<_DraftCard> {
             ),
             if (room != null && room.memberIds.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.md),
-              Text('PAID BY', style: AppTextStyles.labelSmall),
+              Text('Who paid', style: AppTextStyles.labelSmall),
               const SizedBox(height: AppSpacing.xs),
               Wrap(
                 spacing: AppSpacing.sm,
@@ -617,9 +647,9 @@ class _DraftCardState extends ConsumerState<_DraftCard> {
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Split equally between ${room.memberIds.length} — about '
+                'Split equally between ${room.memberIds.length}, about '
                 '${formatPaise(d.amountPaise ~/ room.memberIds.length)} each. '
-                'Use "Add split" for custom shares.',
+                'For other shares, use “Split a bill”.',
                 style: AppTextStyles.bodySmall,
               ),
             ],
@@ -669,7 +699,7 @@ class _DraftCardState extends ConsumerState<_DraftCard> {
                 child: FilledButton(
                   onPressed: canSave ? widget.onSave : null,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.jade,
+                    backgroundColor: AppColors.btn,
                     foregroundColor: AppColors.onBtn,
                     minimumSize: const Size.fromHeight(48),
                     shape: const StadiumBorder(),
@@ -691,6 +721,138 @@ class _DraftCardState extends ConsumerState<_DraftCard> {
   }
 }
 
+/// "Dinner, ₹900, split four ways" — with the exact amounts that get saved.
+class _DraftSummary extends StatelessWidget {
+  const _DraftSummary({
+    required this.draft,
+    required this.room,
+    required this.me,
+    required this.profiles,
+    required this.onSave,
+    required this.onChange,
+    required this.onCancel,
+  });
+  final ActionDraft draft;
+  final RoomSummary? room;
+  final String? me;
+  final Map<String, ProfilesTableData> profiles;
+  final VoidCallback onSave;
+  final VoidCallback onChange;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final split = draft.action == AssistantAction.addSplit ? room : null;
+    final payer = draft.payerId ?? me;
+    final members = [...?split?.memberIds];
+    if (split != null && payer != null && !members.contains(payer)) {
+      members.add(payer);
+    }
+    // Same maths as saving, so what you see is what is stored.
+    final shares = members.isEmpty
+        ? const <int>[]
+        : splitAmount(
+            draft.amountPaise,
+            members.length,
+            members.indexOf(payer ?? ''),
+          );
+    final title = draft.description.trim().isEmpty
+        ? categoryLabel(draft.category)
+        : draft.description;
+
+    return Container(
+      margin: const EdgeInsets.only(top: AppSpacing.sm),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+      decoration: AppColors.cardDecoration(),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              IconBadge(icon: categoryIcon(draft.category), sunny: true),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppTextStyles.titleSmall,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      split == null
+                          ? 'Just for you, today'
+                          : '${split.room.name}, '
+                                '${nameFor(payer ?? '', me, profiles)} paid',
+                      style: AppTextStyles.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                formatPaise(draft.amountPaise),
+                style: AppTextStyles.titleLarge,
+              ),
+            ],
+          ),
+          if (members.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 6,
+              runSpacing: 10,
+              children: [
+                for (final (i, id) in members.indexed)
+                  SizedBox(
+                    width: 68,
+                    child: Column(
+                      children: [
+                        SplitsaAvatar(
+                          name: profiles[id]?.displayName ?? '?',
+                          tone: toneFor(id),
+                          size: 36,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          nameFor(id, me, profiles).split(' ').first,
+                          style: AppTextStyles.bodySmall,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        FittedBox(
+                          child: Text(
+                            formatPaise(shares[i]),
+                            style: AppTextStyles.bodySemibold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: AppSpacing.lg),
+          Row(
+            children: [
+              Expanded(
+                child: PillButton(label: 'Save', onPressed: onSave),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinePillButton(label: 'Change', onPressed: onChange),
+              ),
+            ],
+          ),
+          TextButton(
+            onPressed: onCancel,
+            child: Text('Don’t save', style: AppTextStyles.bodySmall),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _InputBar extends StatelessWidget {
   const _InputBar({
     required this.controller,
@@ -705,70 +867,63 @@ class _InputBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = listening ? AppColors.rust : AppColors.jade;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.sm,
-        AppSpacing.xl,
-        AppSpacing.lg,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
+      child: Row(
         children: [
-          // The big mic — the centre of the experience.
-          Semantics(
-            button: true,
-            label: listening ? 'Stop listening' : 'Speak',
-            child: GestureDetector(
-              onTap: onMic,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                width: listening ? 84 : 72,
-                height: listening ? 84 : 72,
-                decoration: BoxDecoration(
-                  color: tone,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: tone.withValues(alpha: 0.4),
-                      blurRadius: listening ? 32 : 20,
-                      spreadRadius: listening ? 4 : 0,
-                    ),
-                  ],
+          Expanded(
+            child: TextField(
+              controller: controller,
+              textInputAction: TextInputAction.send,
+              onSubmitted: (v) => onSend(v),
+              style: AppTextStyles.bodyLarge,
+              decoration: InputDecoration(
+                hintText: listening ? 'Listening…' : 'Or type it here',
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(100),
+                  borderSide: BorderSide(
+                    color: AppColors.cardBorder,
+                    width: 1.3,
+                  ),
                 ),
-                child: Icon(
-                  listening ? Icons.stop_rounded : Icons.mic_rounded,
-                  color: AppColors.onBtn,
-                  size: 34,
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(100),
+                  borderSide: BorderSide(
+                    color: AppColors.textPrimary,
+                    width: 2,
+                  ),
+                ),
+                suffixIcon: IconButton(
+                  tooltip: 'Send',
+                  icon: Icon(Icons.arrow_upward, color: AppColors.textPrimary),
+                  onPressed: () => onSend(),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            listening ? 'Listening… tap to stop' : 'Tap to speak',
-            style: AppTextStyles.labelSmall,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          TextField(
-            controller: controller,
-            textInputAction: TextInputAction.send,
-            onSubmitted: (v) => onSend(v),
-            style: AppTextStyles.bodyMedium,
-            decoration: InputDecoration(
-              hintText: 'Or type: "spent 250 on lunch"',
-              isDense: true,
-              filled: true,
-              fillColor: AppColors.textPrimary.withValues(alpha: 0.05),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(24),
-                borderSide: BorderSide.none,
-              ),
-              suffixIcon: IconButton(
-                tooltip: 'Send',
-                icon: Icon(Icons.send_rounded, color: AppColors.jade),
-                onPressed: () => onSend(),
+          const SizedBox(width: 11),
+          Semantics(
+            button: true,
+            label: listening ? 'Stop listening' : 'Speak',
+            child: PressSpring(
+              onTap: onMic,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: listening ? AppColors.ink : AppColors.sun,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: listening ? AppColors.sun : AppColors.ink,
+                    width: listening ? 3 : 1.3,
+                  ),
+                ),
+                child: Icon(
+                  listening ? Icons.stop_rounded : Icons.mic_none_rounded,
+                  color: listening ? AppColors.sun : AppColors.ink,
+                  size: 26,
+                ),
               ),
             ),
           ),

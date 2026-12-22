@@ -191,7 +191,7 @@ class _SettleSheetState extends ConsumerState<SettleSheet> {
       height: MediaQuery.sizeOf(context).height * 0.92,
       decoration: BoxDecoration(
         color: AppColors.background,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: Column(
         children: [
@@ -521,7 +521,7 @@ class _NumKeyState extends State<_NumKey> {
         duration: const Duration(milliseconds: 80),
         decoration: BoxDecoration(
           color: _pressed ? AppColors.fog : AppColors.card,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(10),
         ),
         alignment: Alignment.center,
         child: widget.label == 'back'
@@ -710,10 +710,10 @@ class _Particle {
       speed = 0.8 + r.nextDouble() * 0.8,
       isRect = i % 3 == 0,
       color = [
-        AppColors.marigold,
+        AppColors.sun,
+        AppColors.textPrimary,
+        AppColors.fog,
         AppColors.rust,
-        const Color(0xFF2F9E8F),
-        const Color(0xFF7A86FF),
       ][i % 4];
 }
 

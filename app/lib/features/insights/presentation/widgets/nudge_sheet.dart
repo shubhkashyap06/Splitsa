@@ -102,7 +102,7 @@ class NudgeSheet extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             OutlinePillButton(
-              label: 'Not now, bestie',
+              label: 'Not now',
               onPressed: () => Navigator.of(context).pop(),
             ),
           ],

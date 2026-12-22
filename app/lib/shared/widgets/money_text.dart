@@ -103,16 +103,24 @@ class _MoneyTextState extends State<MoneyText>
             // ₹ symbol
             Text(
               '$sign₹',
-              style: AppTextStyles.moneyCurrency(
-                color: (widget.color ?? AppColors.textPrimary),
-              ).copyWith(fontSize: widget.heroSize * 0.62),
+              style:
+                  AppTextStyles.moneyHero(
+                    color: (widget.color ?? AppColors.textPrimary),
+                  ).copyWith(
+                    fontSize: widget.heroSize,
+                    letterSpacing: widget.heroSize * -0.025,
+                  ),
             ),
             // Whole number
             Text(
               _inr.format(whole),
-              style: AppTextStyles.moneyHero(
-                color: (widget.color ?? AppColors.textPrimary),
-              ).copyWith(fontSize: widget.heroSize),
+              style:
+                  AppTextStyles.moneyHero(
+                    color: (widget.color ?? AppColors.textPrimary),
+                  ).copyWith(
+                    fontSize: widget.heroSize,
+                    letterSpacing: widget.heroSize * -0.025,
+                  ),
             ),
             // Decimals
             if (widget.showDecimals)

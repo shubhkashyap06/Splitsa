@@ -13,10 +13,10 @@ abstract final class AppSpacing {
   // Screen horizontal padding
   static const double screenPadding = 20.0;
 
-  // Card corner radii (24–28 px per spec)
-  static const double radiusCard = 24.0;
-  static const double radiusLarge = 28.0;
-  static const double radiusMedium = 16.0;
-  static const double radiusSmall = 12.0;
+  // Corners stay small so cards read as paper, not bubbles.
+  static const double radiusCard = 12.0;
+  static const double radiusLarge = 20.0; // top of sheets
+  static const double radiusMedium = 10.0;
+  static const double radiusSmall = 9.0;
   static const double radiusPill = 100.0; // fully rounded
 }

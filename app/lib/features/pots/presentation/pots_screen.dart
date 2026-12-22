@@ -144,9 +144,9 @@ class _PotliCard extends ConsumerWidget {
       child: Container(
         decoration: BoxDecoration(
           color: AppColors.card,
-          border: Border.all(color: AppColors.cardBorder),
+          border: Border.all(color: AppColors.cardBorder, width: 1.3),
           boxShadow: AppColors.cardShadow,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(12),
         ),
         padding: const EdgeInsets.all(AppSpacing.xl),
         child: Row(
@@ -179,7 +179,7 @@ class _PotliCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'YOUR POTLI',
+                    'Your Potli',
                     style: AppTextStyles.labelCaps.copyWith(fontSize: 10),
                   ),
                   const SizedBox(height: 4),
@@ -237,6 +237,9 @@ class _PotCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final pot = view.pot;
     final pct = view.progressPct;
+    // The pot's own colour, softened so ink text always reads on it.
+    final fill = Color.lerp(_hex(pot.gradientStart), Colors.white, 0.4)!;
+    const onFill = AppColors.ink;
     final me = ref.watch(currentUserIdProvider);
     final meta = pot.targetDate != null
         ? 'by ${DateFormat('d MMM').format(pot.targetDate!)}'
@@ -247,40 +250,13 @@ class _PotCard extends ConsumerWidget {
     return Container(
       height: height,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [_hex(pot.gradientStart), _hex(pot.gradientEnd)],
-        ),
+        borderRadius: BorderRadius.circular(12),
+        color: fill,
+        border: Border.all(color: AppColors.cardBorder, width: 1.3),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          Positioned(
-            right: -32,
-            top: -40,
-            child: Container(
-              width: 128,
-              height: 128,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.18),
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-          Positioned(
-            right: 40,
-            bottom: -48,
-            child: Container(
-              width: 96,
-              height: 96,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
           Padding(
             padding: const EdgeInsets.all(AppSpacing.xl),
             child: Column(
@@ -291,22 +267,22 @@ class _PotCard extends ConsumerWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        pot.name.toUpperCase(),
+                        pot.name,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1,
-                          color: Colors.white,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontFamily: AppTextStyles.family(FontWeight.w700),
+                          fontWeight: FontWeight.w700,
+                          color: onFill,
                         ),
                       ),
                     ),
                     Text(
                       meta,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white.withValues(alpha: 0.8),
+                        color: onFill,
                       ),
                     ),
                   ],
@@ -314,23 +290,25 @@ class _PotCard extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.xxl),
                 Text(
                   formatPaise(view.savedPaise),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 34,
+                    fontFamily: AppTextStyles.family(FontWeight.w800),
                     fontWeight: FontWeight.w800,
-                    color: Colors.white,
+                    letterSpacing: -0.8,
+                    color: onFill,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   pot.targetAmountPaise == null
                       ? (view.roomName != null
-                            ? 'Group pot · ${view.roomName}'
-                            : 'No target — just stacking')
-                      : 'of ${formatPaise(pot.targetAmountPaise!)}${pct == null ? '' : ' · ${pct.round()}%'}',
+                            ? 'Group pot, ${view.roomName}'
+                            : 'No target set')
+                      : 'of ${formatPaise(pot.targetAmountPaise!)}${pct == null ? '' : ', ${pct.round()}%'}',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: Colors.white.withValues(alpha: 0.8),
+                    color: onFill,
                   ),
                 ),
                 const Spacer(),
@@ -408,11 +386,12 @@ class _CardIconButton extends StatelessWidget {
         width: 36,
         height: 36,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.25),
+          color: Colors.white,
           shape: BoxShape.circle,
+          border: Border.all(color: AppColors.ink, width: 1.3),
         ),
         alignment: Alignment.center,
-        child: Icon(icon, size: 17, color: Colors.white),
+        child: Icon(icon, size: 18, color: AppColors.ink),
       ),
     ),
   );
@@ -449,7 +428,7 @@ class _NewPotCardState extends State<_NewPotCard>
           height: 90,
           decoration: BoxDecoration(
             color: Colors.transparent,
-            borderRadius: BorderRadius.circular(26),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: AppColors.textPrimary.withValues(
                 alpha: 0.15 + 0.2 * _pulse.value,

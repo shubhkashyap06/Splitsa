@@ -280,7 +280,7 @@ class NotificationPrefsSheet extends ConsumerWidget {
               color: AppColors.textSecondary,
             ),
           ),
-          Divider(color: AppColors.cardBorder),
+          Divider(color: AppColors.hairline),
           _Row(
             title: 'Everything else',
             subtitle:
@@ -291,7 +291,7 @@ class NotificationPrefsSheet extends ConsumerWidget {
               onChanged: (v) => repo.update(me, regularNotifications: v),
             ),
           ),
-          Divider(color: AppColors.cardBorder),
+          Divider(color: AppColors.hairline),
           _Row(
             title: 'Quiet hours',
             subtitle: hasQuiet

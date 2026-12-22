@@ -151,7 +151,7 @@ class LogicRecommendationEngine implements RecommendationEngine {
             'You spent less on ${_categoryName(category)} this week. Move $amount to your Potli before the weekend hits.',
       ),
       SpendPersona.bulkBuyer => (
-        headline: 'Light week — stash the difference',
+        headline: 'You spent less this week',
         subtext:
             'Your bulk spending stayed low this week. $amount is sitting idle — your Potli could use it.',
       ),

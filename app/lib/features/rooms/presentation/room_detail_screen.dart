@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -11,12 +12,11 @@ import '../../../data/local/local_streams.dart';
 import '../../../data/remote/session.dart';
 import '../../../data/repositories/expense_repository.dart';
 import '../../../data/repositories/settle_repository.dart';
-import '../../../shared/widgets/avatar_widget.dart';
 import '../../../shared/widgets/icon_badge.dart';
+import '../../../shared/widgets/money_charts.dart';
 import '../../../shared/widgets/sheets.dart';
 import '../../expenses/presentation/add_flow.dart';
 import '../application/room_providers.dart';
-import 'widgets/room_icons.dart';
 import 'widgets/room_invite_sheet.dart';
 import 'widgets/settle_list_sheet.dart';
 import 'widgets/simplified_sheet.dart';
@@ -44,64 +44,48 @@ class RoomDetailScreen extends ConsumerWidget {
       );
     }
 
+    final owedToMe = detail.transfers.where((t) => t.payeeId == me).toList();
+    final iOwe = detail.transfers.where((t) => t.payerId == me).toList();
+    final mine = [...owedToMe, ...iOwe]
+      ..sort((x, y) => y.amountPaise.compareTo(x.amountPaise));
+
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            ListView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.xl,
-                vertical: AppSpacing.md,
-              ),
+      body: Column(
+        children: [
+          _Header(
+            detail: detail,
+            getPaise: owedToMe.fold(0, (s, t) => s + t.amountPaise),
+            owePaise: iOwe.fold(0, (s, t) => s + t.amountPaise),
+            onBack: () =>
+                context.canPop() ? context.pop() : context.go('/rooms'),
+            onInvite: () => RoomInviteSheet.showInvite(
+              context,
+              roomId: roomId,
+              roomName: detail.room.name,
+            ),
+            onExplain: () => SimplifiedSheet.show(
+              context,
+              raw: detail.rawDebts,
+              simplified: detail.transfers,
+              nameOf: name,
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
               children: [
-                _TopBar(
-                  onBack: () =>
-                      context.canPop() ? context.pop() : context.go('/rooms'),
-                  onInvite: () => RoomInviteSheet.showInvite(
-                    context,
-                    roomId: roomId,
-                    roomName: detail.room.name,
+                for (final t in mine)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: PersonBar(
+                      name: name(t.payeeId == me ? t.payerId : t.payeeId),
+                      id: t.payeeId == me ? t.payerId : t.payeeId,
+                      paise: t.amountPaise,
+                      fraction: t.amountPaise / mine.first.amountPaise,
+                      sunny: t.payeeId == me,
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Row(
-                  children: [
-                    IconBadge(
-                      icon: roomIcon(detail.room.icon),
-                      tone: AppColors.marigold,
-                      size: 46,
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            detail.room.name,
-                            style: AppTextStyles.titleMedium,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            '${detail.memberIds.length} member${detail.memberIds.length == 1 ? '' : 's'}',
-                            style: AppTextStyles.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                    AvatarStack(
-                      names: [
-                        for (final id in detail.memberIds)
-                          profiles[id]?.displayName ?? '?',
-                      ],
-                      tones: [for (final id in detail.memberIds) toneFor(id)],
-                      size: 26,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                _BalanceStrip(detail: detail, me: me, name: name),
-                const SizedBox(height: AppSpacing.xl),
                 for (final p in detail.paymentsToMe)
                   _PaymentCard(
                     key: ValueKey(p.id),
@@ -112,54 +96,60 @@ class RoomDetailScreen extends ConsumerWidget {
                         _confirmReject(context, ref, p, name(p.payerId)),
                   ),
                 if (detail.feed.isEmpty)
-                  EmptyState(
-                    icon: Icons.shopping_bag_outlined,
-                    title: 'No expenses yet',
-                    body: detail.memberIds.length < 2
-                        ? 'Invite your people with the + up top, then add the first one, bestie.'
-                        : 'Add the first one, bestie.',
-                    actionLabel: 'Add an expense',
-                    onAction: () => startAddFlow(context, ref, roomId: roomId),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: EmptyState(
+                      icon: Icons.receipt_long_outlined,
+                      title: 'No bills yet',
+                      body: detail.memberIds.length < 2
+                          ? 'Invite your people with the button up top, then add the first bill.'
+                          : 'Add the first one and everyone sees their part.',
+                      actionLabel: 'Add a bill',
+                      onAction: () =>
+                          startAddFlow(context, ref, roomId: roomId),
+                    ),
                   )
-                else
+                else ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text('Bills', style: AppTextStyles.titleSmall),
+                      ),
+                      TextButton.icon(
+                        onPressed: () =>
+                            startAddFlow(context, ref, roomId: roomId),
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Add a bill'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.textPrimary,
+                          textStyle: AppTextStyles.bodySemibold,
+                        ),
+                      ),
+                    ],
+                  ),
                   for (final item in detail.feed)
-                    _FeedCard(
+                    _BillRow(
                       key: ValueKey(item.expense.id),
                       item: item,
                       payerName: name(item.expense.paidBy),
-                      splitNames: [
-                        for (final id in item.splitUserIds)
-                          profiles[id]?.displayName ?? '?',
-                      ],
-                      splitIds: item.splitUserIds,
-                      canDelete: canDeleteExpense(item.expense, me),
-                      onDelete: () =>
-                          _confirmDelete(context, ref, item.expense),
+                      onDelete: canDeleteExpense(item.expense, me)
+                          ? () => _confirmDelete(context, ref, item.expense)
+                          : null,
                     ),
-                const SizedBox(height: 120),
+                ],
               ],
             ),
-            Positioned(
-              bottom: AppSpacing.xxl,
-              left: AppSpacing.xl,
-              right: AppSpacing.xl,
-              child: FilledButton(
-                onPressed: () => SettleListSheet.show(context, roomId: roomId),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.btn,
-                  foregroundColor: AppColors.onBtn,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  elevation: 10,
-                  shadowColor: AppColors.textPrimary.withValues(alpha: 0.25),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(100),
-                  ),
-                ),
-                child: Text('Settle Up', style: AppTextStyles.button),
-              ),
+          ),
+          SafeArea(
+            top: false,
+            minimum: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+            child: PillButton(
+              label: 'Settle up',
+              onPressed: () => SettleListSheet.show(context, roomId: roomId),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -248,154 +238,139 @@ class RoomDetailScreen extends ConsumerWidget {
   }
 }
 
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.onBack, required this.onInvite});
-  final VoidCallback onBack;
-  final VoidCallback onInvite;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        GestureDetector(
-          onTap: onBack,
-          child: Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.textPrimary.withValues(alpha: 0.06),
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Icon(
-              Icons.arrow_back,
-              color: AppColors.textPrimary,
-              size: 18,
-            ),
-          ),
-        ),
-        IconButton(
-          tooltip: 'Invite people',
-          onPressed: onInvite,
-          icon: Icon(
-            Icons.person_add_alt,
-            color: AppColors.textSecondary,
-            size: 22,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _BalanceStrip extends StatelessWidget {
-  const _BalanceStrip({
+/// Yellow top: what this room means for me, in one number.
+class _Header extends StatelessWidget {
+  const _Header({
     required this.detail,
-    required this.me,
-    required this.name,
+    required this.getPaise,
+    required this.owePaise,
+    required this.onBack,
+    required this.onInvite,
+    required this.onExplain,
   });
   final RoomDetail detail;
-  final String? me;
-  final String Function(String) name;
+  final int getPaise;
+  final int owePaise;
+  final VoidCallback onBack;
+  final VoidCallback onInvite;
+  final VoidCallback onExplain;
 
   @override
   Widget build(BuildContext context) {
-    final iOwe = detail.transfers.where((t) => t.payerId == me).toList();
-    final owedToMe = detail.transfers.where((t) => t.payeeId == me).toList();
+    final net = getPaise - owePaise;
+    final people = detail.memberIds.length;
+    const ink = TextStyle(color: AppColors.ink, fontSize: 14);
 
-    final InlineSpan text;
-    if (iOwe.isNotEmpty) {
-      final t = iOwe.first;
-      text = TextSpan(
-        children: [
-          TextSpan(text: 'You owe ${name(t.payeeId)} '),
-          TextSpan(
-            text: formatPaise(t.amountPaise),
-            style: _amount(AppColors.rust),
-          ),
-          if (iOwe.length > 1) TextSpan(text: ' +${iOwe.length - 1} more'),
-        ],
-      );
-    } else if (owedToMe.isNotEmpty) {
-      final total = owedToMe.fold<int>(0, (s, t) => s + t.amountPaise);
-      text = TextSpan(
-        children: [
-          TextSpan(
-            text: owedToMe.length == 1
-                ? '${name(owedToMe.first.payerId)} owes you '
-                : 'You\'re owed ',
-          ),
-          TextSpan(
-            text: formatPaise(total),
-            style: _amount(AppColors.marigold),
-          ),
-        ],
-      );
-    } else {
-      text = const TextSpan(text: 'All settled up 🎉');
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: AppColors.cardShadow,
-        borderRadius: BorderRadius.circular(16),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: Colors.transparent,
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: RichText(
-              text: TextSpan(
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textPrimary,
+      child: Container(
+        decoration: const BoxDecoration(
+          color: AppColors.sun,
+          border: Border(bottom: BorderSide(color: AppColors.ink, width: 1.3)),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(6, 4, 6, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Back',
+                      onPressed: onBack,
+                      icon: const Icon(Icons.arrow_back, color: AppColors.ink),
+                    ),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          Text(
+                            detail.room.name,
+                            overflow: TextOverflow.ellipsis,
+                            style: ink.copyWith(
+                              fontSize: 17,
+                              fontFamily: AppTextStyles.family(FontWeight.w700),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            people == 1 ? 'Just you' : '$people people',
+                            style: ink.copyWith(fontSize: 13),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Invite people',
+                      onPressed: onInvite,
+                      icon: const Icon(
+                        Icons.person_add_alt,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ],
                 ),
-                children: [text],
-              ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 6, 0),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              net > 0
+                                  ? 'You get back'
+                                  : net < 0
+                                  ? 'You owe'
+                                  : 'Nothing to pay, nothing to get',
+                              style: ink.copyWith(fontSize: 15),
+                            ),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                net == 0
+                                    ? 'All settled'
+                                    : formatPaise(net.abs()),
+                                style: ink.copyWith(
+                                  fontSize: 42,
+                                  height: 1.15,
+                                  fontFamily: AppTextStyles.family(
+                                    FontWeight.w800,
+                                  ),
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -1,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (detail.transfers.isNotEmpty)
+                        TextButton(
+                          onPressed: onExplain,
+                          child: Text(
+                            'See the maths',
+                            style: ink.copyWith(
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-          GestureDetector(
-            onTap: () => SimplifiedSheet.show(
-              context,
-              raw: detail.rawDebts,
-              simplified: detail.transfers,
-              nameOf: name,
-            ),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.textPrimary.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(100),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.info_outline,
-                    color: AppColors.textSecondary,
-                    size: 12,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'SIMPLIFIED',
-                    style: AppTextStyles.labelCaps.copyWith(fontSize: 10),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
-
-  static TextStyle _amount(Color c) => TextStyle(
-    color: c,
-    fontWeight: FontWeight.bold,
-    fontFeatures: const [FontFeature.tabularFigures()],
-  );
 }
 
 /// A payment someone recorded to me, with a way to say it never arrived.
@@ -412,21 +387,13 @@ class _PaymentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+    padding: const EdgeInsets.only(top: 4, bottom: 8),
     child: Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.cardBorder),
-        borderRadius: BorderRadius.circular(24),
-      ),
+      padding: const EdgeInsets.fromLTRB(13, 8, 4, 8),
+      decoration: AppColors.cardDecoration(),
       child: Row(
         children: [
-          IconBadge(
-            icon: Icons.payments_outlined,
-            tone: AppColors.marigold,
-            size: 40,
-          ),
+          Icon(Icons.payments_outlined, color: AppColors.textPrimary),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
@@ -442,7 +409,10 @@ class _PaymentCard extends StatelessWidget {
             onPressed: onReject,
             child: Text(
               'Not received?',
-              style: TextStyle(color: AppColors.rust),
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.textPrimary,
+                decoration: TextDecoration.underline,
+              ),
             ),
           ),
         ],
@@ -451,104 +421,79 @@ class _PaymentCard extends StatelessWidget {
   );
 }
 
-/// One expense. Animates in with a soft upward slide + fade.
-class _FeedCard extends StatelessWidget {
-  const _FeedCard({
+/// One bill: what it was, who paid, and my part of it.
+class _BillRow extends StatelessWidget {
+  const _BillRow({
     super.key,
     required this.item,
     required this.payerName,
-    required this.splitNames,
-    required this.splitIds,
-    required this.canDelete,
     required this.onDelete,
   });
   final FeedItem item;
   final String payerName;
-  final List<String> splitNames;
-  final List<String> splitIds;
-  final bool canDelete;
-  final VoidCallback onDelete;
+
+  /// Null when I'm not allowed to delete this bill.
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
-    final delta = item.myDeltaPaise;
-    final color = !item.involvesMe || delta == 0
-        ? AppColors.textSecondary
-        : (delta > 0 ? AppColors.marigold : AppColors.rust);
-    final amountText = !item.involvesMe
-        ? formatPaise(item.expense.amountPaise)
-        : delta == 0
-        ? 'even'
-        : '${delta > 0 ? '+' : '−'}${formatPaise(delta.abs())}';
-
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 320),
-      curve: Curves.easeOutCubic,
-      builder: (ctx, t, child) => Opacity(
-        opacity: t,
-        child: Transform.translate(
-          offset: Offset(0, 12 * (1 - t)),
-          child: child,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: AppSpacing.md),
-        child: GestureDetector(
-          onLongPress: canDelete ? onDelete : null,
-          child: Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              border: Border.all(color: AppColors.cardBorder),
-              boxShadow: AppColors.cardShadow,
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Row(
-              children: [
-                IconBadge(
-                  icon: categoryIcon(item.expense.category),
-                  tone: color,
-                  size: 40,
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              item.expense.description,
-                              style: AppTextStyles.bodySemibold,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+    final e = item.expense;
+    final myPart = item.myPartPaise;
+    return Semantics(
+      onLongPressHint: onDelete == null ? null : 'Delete this bill',
+      child: InkWell(
+        onLongPress: onDelete,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: AppColors.hairline)),
+          ),
+          child: Row(
+            children: [
+              IconBadge(icon: categoryIcon(e.category)),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            e.description,
+                            style: AppTextStyles.bodySemibold,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          if (item.pending) ...[
-                            const SizedBox(width: 6),
-                            const PendingMark(),
-                          ],
+                        ),
+                        if (item.pending) ...[
+                          const SizedBox(width: 6),
+                          const PendingMark(),
                         ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '$payerName paid ${formatPaise(item.expense.amountPaise)} · ${relativeDay(item.expense.createdAt)}',
-                        style: AppTextStyles.bodySmall,
-                      ),
-                      const SizedBox(height: 8),
-                      AvatarStack(
-                        names: splitNames,
-                        tones: [for (final id in splitIds) toneFor(id)],
-                        size: 22,
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+                    Text(
+                      '$payerName paid ${formatPaise(e.amountPaise)}, ${relativeDay(e.createdAt)}',
+                      style: AppTextStyles.bodySmall,
+                    ),
+                  ],
                 ),
-                Text(amountText, style: AppTextStyles.moneyList(color: color)),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    myPart == 0 ? '–' : formatPaise(myPart),
+                    style: AppTextStyles.bodySemibold,
+                  ),
+                  Text(
+                    myPart == 0 ? 'not yours' : 'your part',
+                    style: AppTextStyles.bodySmall,
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
