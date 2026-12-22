@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../features/assistant/presentation/assistant_sheet.dart';
 import '../../features/expenses/presentation/add_flow.dart';
 import 'pill_tab_bar.dart';
 
@@ -25,7 +26,9 @@ class HomeShell extends ConsumerWidget {
         currentIndex: shell.currentIndex,
         onTabSelected: (index) =>
             shell.goBranch(index, initialLocation: index == shell.currentIndex),
-        onAddPressed: () => startAddFlow(context, ref),
+        // Centre button = voice assistant; long-press = classic add form.
+        onAddPressed: () => AssistantSheet.show(context),
+        onAddLongPressed: () => startAddFlow(context, ref),
       ),
     );
   }

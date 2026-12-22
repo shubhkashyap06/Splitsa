@@ -20,7 +20,7 @@ import '../../../core/theme/app_spacing.dart';
 const _tabIcons = [
   Icons.home_outlined,
   Icons.group_outlined,
-  Icons.add, // Add — handled separately
+  Icons.mic_rounded, // Assistant — handled separately
   Icons.spa_outlined,
   Icons.insights_outlined,
 ];
@@ -28,7 +28,7 @@ const _tabIcons = [
 const _tabActiveIcons = [
   Icons.home_rounded,
   Icons.group_rounded,
-  Icons.add,
+  Icons.mic_rounded,
   Icons.spa_rounded,
   Icons.bar_chart_rounded,
 ];
@@ -39,12 +39,16 @@ class PillTabBar extends StatefulWidget {
     required this.currentIndex,
     required this.onTabSelected,
     required this.onAddPressed,
+    this.onAddLongPressed,
   });
 
   /// 0=Home, 1=Rooms, 2=Add (never set as active), 3=Pots, 4=Insights
   final int currentIndex;
   final ValueChanged<int> onTabSelected;
   final VoidCallback onAddPressed;
+
+  /// Long-press on the centre button (opens the classic add form).
+  final VoidCallback? onAddLongPressed;
 
   @override
   State<PillTabBar> createState() => _PillTabBarState();
@@ -121,8 +125,9 @@ class _PillTabBarState extends State<PillTabBar> with TickerProviderStateMixin {
     _prevIndex = index;
   }
 
-  /// Maps tab index → fraction of bar width (0 = leftmost centre, 1 = rightmost centre).
-  /// Index 2 (Add) is skipped — the bubble never sits there.
+  /// Maps tab index → fraction of bar width. Each tab owns an equal fifth
+  /// of the bar (see the Expanded slots below), so its centre is exactly
+  /// (i + 0.5) / 5 at any width. Index 2 (Add) never hosts the bubble.
   double _indexToFraction(int index) {
     // Slots: 0.1, 0.3, (0.5 = Add, skipped), 0.7, 0.9
     const fractions = [0.1, 0.3, 0.5, 0.7, 0.9];
@@ -148,82 +153,95 @@ class _PillTabBarState extends State<PillTabBar> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    // On a wide window the bar stays pill-sized and centred instead of
+    // stretching, which would spread five icons across the whole screen.
     return Padding(
       padding: const EdgeInsets.only(
         left: AppSpacing.xl,
         right: AppSpacing.xl,
         bottom: AppSpacing.xl,
       ),
-      child: Container(
-        height: 72,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
-          boxShadow: AppColors.cardShadow,
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: AppColors.tabBarBg,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
-                border: Border.all(color: AppColors.tabBarBorder),
-              ),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final barWidth = constraints.maxWidth;
-                  return Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      // ── Sliding white bubble ─────────────────────────────────
-                      AnimatedBuilder(
-                        animation: _bubblePosition,
-                        builder: (context, _) {
-                          if (widget.currentIndex == 2) {
-                            // No bubble while Add is "active"
-                            return const SizedBox.shrink();
-                          }
-                          final bubbleX =
-                              _bubblePosition.value * barWidth - barWidth / 2;
-                          return Transform.translate(
-                            offset: Offset(bubbleX, 0),
-                            child: Container(
-                              width: 48,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                color: AppColors.btn,
-                                borderRadius: BorderRadius.circular(
-                                  AppSpacing.radiusPill,
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Container(
+            height: 72,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+              boxShadow: AppColors.cardShadow,
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.tabBarBg,
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+                    border: Border.all(color: AppColors.tabBarBorder),
+                  ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final barWidth = constraints.maxWidth;
+                      return Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          // ── Sliding white bubble ─────────────────────────────────
+                          AnimatedBuilder(
+                            animation: _bubblePosition,
+                            builder: (context, _) {
+                              if (widget.currentIndex == 2) {
+                                // No bubble while Add is "active"
+                                return const SizedBox.shrink();
+                              }
+                              final bubbleX =
+                                  _bubblePosition.value * barWidth -
+                                  barWidth / 2;
+                              return Transform.translate(
+                                offset: Offset(bubbleX, 0),
+                                child: Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.btn,
+                                    borderRadius: BorderRadius.circular(
+                                      AppSpacing.radiusPill,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
+                              );
+                            },
+                          ),
 
-                      // ── Tab icons ────────────────────────────────────────────
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: List.generate(5, (index) {
-                          final isAdd = index == 2;
-                          final isActive =
-                              !isAdd && index == widget.currentIndex;
-                          return _TabButton(
-                            index: index,
-                            isAdd: isAdd,
-                            isActive: isActive,
-                            icon: isActive
-                                ? _tabActiveIcons[index]
-                                : _tabIcons[index],
-                            bounceCtrl: _bounceControllers[index],
-                            onTap: () => _onTabTap(index),
-                          );
-                        }),
-                      ),
-                    ],
-                  );
-                },
+                          // ── Tab icons ────────────────────────────────────────────
+                          Row(
+                            children: List.generate(5, (index) {
+                              final isAdd = index == 2;
+                              final isActive =
+                                  !isAdd && index == widget.currentIndex;
+                              return Expanded(
+                                child: _TabButton(
+                                  index: index,
+                                  isAdd: isAdd,
+                                  isActive: isActive,
+                                  icon: isActive
+                                      ? _tabActiveIcons[index]
+                                      : _tabIcons[index],
+                                  bounceCtrl: _bounceControllers[index],
+                                  onTap: () => _onTabTap(index),
+                                  onLongPress: isAdd
+                                      ? widget.onAddLongPressed
+                                      : null,
+                                ),
+                              );
+                            }),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
               ),
             ),
           ),
@@ -241,6 +259,7 @@ class _TabButton extends StatelessWidget {
     required this.icon,
     required this.bounceCtrl,
     required this.onTap,
+    this.onLongPress,
   });
   final int index;
   final bool isAdd;
@@ -248,25 +267,34 @@ class _TabButton extends StatelessWidget {
   final IconData icon;
   final AnimationController bounceCtrl;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: ScaleTransition(
-        scale: bounceCtrl,
-        child: SizedBox(
-          width: 56,
-          height: 68,
-          child: Center(
-            child: isAdd
-                ? _AddButton(icon: icon)
-                : Icon(
-                    icon,
-                    size: 22,
-                    color: isActive ? AppColors.onBtn : AppColors.textSecondary,
-                  ),
+    return Semantics(
+      button: true,
+      label: isAdd
+          ? 'Voice assistant. Long press to add an expense manually'
+          : const ['Home', 'Rooms', '', 'Pots', 'Insights'][index],
+      child: GestureDetector(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        behavior: HitTestBehavior.opaque,
+        child: ScaleTransition(
+          scale: bounceCtrl,
+          child: SizedBox(
+            height: 68,
+            child: Center(
+              child: isAdd
+                  ? _AddButton(icon: icon)
+                  : Icon(
+                      icon,
+                      size: 22,
+                      color: isActive
+                          ? AppColors.onBtn
+                          : AppColors.textSecondary,
+                    ),
+            ),
           ),
         ),
       ),

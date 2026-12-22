@@ -6,6 +6,7 @@ import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_provider.dart';
 import 'data/sync/sync_providers.dart';
+import 'shared/widgets/web_frame.dart';
 
 /// The root widget. Environment initialization (AppConfig, Supabase) happens
 /// in the flavor entry points (main_dev.dart, …) before runApp.
@@ -58,6 +59,10 @@ class _SplitsaAppState extends ConsumerState<SplitsaApp>
       debugShowCheckedModeBanner: false,
       theme: AppTheme.build(palette),
       routerConfig: ref.watch(appRouterProvider),
+      scrollBehavior: const AppScrollBehavior(),
+      // Wide windows (desktop web) get a centred app column instead of a
+      // phone layout stretched edge to edge.
+      builder: (context, child) => WebFrame(child: child ?? const SizedBox()),
     );
   }
 }
