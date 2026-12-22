@@ -110,7 +110,55 @@ class SettleRepository {
       upiId: res['upi_id'] as String?,
     );
   }
+
+  /// The person being paid says a recorded payment never arrived. The debt
+  /// comes back for everyone in the room. Online-only, like [settle].
+  Future<void> rejectPayment(
+    SettlementsTableData payment, {
+    required String byUserId,
+  }) async {
+    if (!canRejectPayment(payment, byUserId)) {
+      throw const SettleError(
+        'Only the person being paid can do this, within 30 days',
+      );
+    }
+    final List<Json> rows;
+    try {
+      await _remote.update('settlements', payment.id, {
+        'deleted_at': DateTime.now().toUtc().toIso8601String(),
+      });
+      // An update the server's rules filter out succeeds with zero rows
+      // changed, so read it back before telling the user it worked.
+      rows = await _remote.fetchWhereIn('settlements', 'id', [payment.id]);
+    } on RemoteFailure catch (e) {
+      throw e.kind == RemoteFailureKind.transient
+          ? const SettleError(
+              'You\'re offline — this needs a connection',
+              offline: true,
+            )
+          : SettleError(e.message);
+    }
+    if (rows.isNotEmpty && rows.first['deleted_at'] == null) {
+      throw const SettleError('Couldn\'t update this payment');
+    }
+
+    final now = DateTime.now();
+    await _db.expenseDao.upsertSettlement(
+      payment
+          .copyWith(deletedAt: Value(now), updatedAt: now)
+          .toCompanion(false),
+    );
+    _onWrite();
+  }
 }
+
+/// Mirrors the server rule (settlements_reject_payee): the payee only,
+/// within 30 days of the payment being recorded.
+bool canRejectPayment(SettlementsTableData s, String? userId) =>
+    userId != null &&
+    s.payeeId == userId &&
+    s.deletedAt == null &&
+    DateTime.now().difference(s.createdAt) < const Duration(days: 30);
 
 @Riverpod(keepAlive: true)
 SettleRepository settleRepository(Ref ref) => SettleRepository(

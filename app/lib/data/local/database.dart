@@ -10,6 +10,7 @@ import 'daos/room_dao.dart';
 import 'daos/sync_dao.dart';
 import 'tables/expenses_table.dart';
 import 'tables/pots_table.dart';
+import 'tables/private_settings_table.dart';
 import 'tables/profiles_table.dart';
 import 'tables/rooms_table.dart';
 import 'tables/sync_tables.dart';
@@ -28,6 +29,7 @@ part 'database.g.dart';
     SettlementsTable,
     PotsTable,
     PotContributionsTable,
+    PrivateSettingsTable,
     SyncQueueTable,
     SyncStateTable,
   ],
@@ -38,7 +40,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -48,6 +50,30 @@ class AppDatabase extends _$AppDatabase {
       // devices — additive only, never a destructive ALTER.
       if (from < 2) {
         await m.addColumn(profilesTable, profilesTable.monthlyBudgetPaise);
+      }
+      if (from < 3) {
+        // Budget leaves the (co-member-visible) profile row.
+        await m.createTable(privateSettingsTable);
+        await customStatement(
+          'INSERT OR IGNORE INTO private_settings '
+          '(id, monthly_budget_paise, created_at, updated_at) '
+          'SELECT id, monthly_budget_paise, created_at, updated_at '
+          'FROM profiles WHERE monthly_budget_paise IS NOT NULL',
+        );
+        await customStatement(
+          'UPDATE profiles SET monthly_budget_paise = NULL',
+        );
+      } else if (from < 4) {
+        // v3 devices already have the table, just not the salary column
+        // (a v1/v2 device gets it from createTable above).
+        await m.addColumn(
+          privateSettingsTable,
+          privateSettingsTable.monthlySalaryPaise,
+        );
+      }
+      if (from < 5) {
+        // Expense author, so whoever logged an expense can delete it.
+        await m.addColumn(expensesTable, expensesTable.createdBy);
       }
     },
   );

@@ -30,6 +30,11 @@ class ExpenseValidationError implements Exception {
 /// Writes expenses locally first, then queues them (OFFLINE_SYNC.md §2).
 /// Never awaits the network — returns as soon as the local transaction
 /// commits, so "Add expense" is instant in airplane mode.
+/// The payer and whoever logged the expense may delete it — the same rule
+/// the server enforces (policy "expenses_update_payer_or_author").
+bool canDeleteExpense(ExpensesTableData e, String? userId) =>
+    userId != null && (e.paidBy == userId || e.createdBy == userId);
+
 class ExpenseRepository {
   ExpenseRepository(this._db, {void Function()? onWrite})
     : _outbox = Outbox(_db),
@@ -46,6 +51,9 @@ class ExpenseRepository {
   Future<String> addSharedExpense({
     required String roomId,
     required String paidBy,
+
+    /// The signed-in user logging it. Defaults to [paidBy].
+    String? createdBy,
     required String description,
     required int amountPaise,
     required String category,
@@ -78,6 +86,7 @@ class ExpenseRepository {
       id: expenseId,
       roomId: roomId,
       paidBy: paidBy,
+      createdBy: createdBy ?? paidBy,
       description: description.trim().isEmpty ? 'Expense' : description.trim(),
       amountPaise: amountPaise,
       category: category,
@@ -159,9 +168,9 @@ class ExpenseRepository {
   }) async {
     final expense = await _db.expenseDao.getExpense(expenseId);
     if (expense == null) return;
-    if (expense.paidBy != byUserId) {
+    if (!canDeleteExpense(expense, byUserId)) {
       throw const ExpenseValidationError(
-        'Only the person who paid can delete this',
+        'Only the person who paid or added this can delete it',
       );
     }
     final now = DateTime.now();

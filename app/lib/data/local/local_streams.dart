@@ -54,6 +54,17 @@ Stream<ProfilesTableData?> myProfile(Ref ref) {
   return ref.watch(appDatabaseProvider).profileDao.watchProfile(me);
 }
 
+/// My owner-only settings (monthly budget). Null until set / first pull.
+@riverpod
+Stream<PrivateSettingsTableData?> myPrivateSettings(Ref ref) {
+  final me = ref.watch(currentUserIdProvider);
+  if (me == null) return Stream.value(null);
+  final db = ref.watch(appDatabaseProvider);
+  return (db.select(
+    db.privateSettingsTable,
+  )..where((t) => t.id.equals(me))).watchSingleOrNull();
+}
+
 @riverpod
 Stream<List<PotsTableData>> allPots(Ref ref) =>
     ref.watch(appDatabaseProvider).potDao.watchPots();

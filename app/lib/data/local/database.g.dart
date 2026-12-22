@@ -334,7 +334,9 @@ class ProfilesTableData extends DataClass
   final String? quietHoursStart;
   final String? quietHoursEnd;
 
-  /// Monthly budget for the Home hero card. Null = not set yet.
+  /// Deprecated — the budget moved to [PrivateSettingsTable] because profile
+  /// rows are visible to room co-members. Always null since schema v3; kept
+  /// only so older local databases don't need a table rebuild.
   final int? monthlyBudgetPaise;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -2387,6 +2389,17 @@ class $ExpensesTableTable extends ExpensesTable
       'REFERENCES profiles (id)',
     ),
   );
+  static const VerificationMeta _createdByMeta = const VerificationMeta(
+    'createdBy',
+  );
+  @override
+  late final GeneratedColumn<String> createdBy = GeneratedColumn<String>(
+    'created_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _descriptionMeta = const VerificationMeta(
     'description',
   );
@@ -2482,6 +2495,7 @@ class $ExpensesTableTable extends ExpensesTable
     id,
     roomId,
     paidBy,
+    createdBy,
     description,
     amountPaise,
     category,
@@ -2523,6 +2537,12 @@ class $ExpensesTableTable extends ExpensesTable
       );
     } else if (isInserting) {
       context.missing(_paidByMeta);
+    }
+    if (data.containsKey('created_by')) {
+      context.handle(
+        _createdByMeta,
+        createdBy.isAcceptableOrUnknown(data['created_by']!, _createdByMeta),
+      );
     }
     if (data.containsKey('description')) {
       context.handle(
@@ -2610,6 +2630,10 @@ class $ExpensesTableTable extends ExpensesTable
         DriftSqlType.string,
         data['${effectivePrefix}paid_by'],
       )!,
+      createdBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_by'],
+      ),
       description: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}description'],
@@ -2656,6 +2680,11 @@ class ExpensesTableData extends DataClass
   final String id;
   final String roomId;
   final String paidBy;
+
+  /// Who logged it (may differ from the payer: "Aditi paid 600"). Set by
+  /// the server from the caller's login; null only for rows synced before
+  /// the column existed. The author and the payer may both delete it.
+  final String? createdBy;
   final String description;
   final int amountPaise;
   final String category;
@@ -2668,6 +2697,7 @@ class ExpensesTableData extends DataClass
     required this.id,
     required this.roomId,
     required this.paidBy,
+    this.createdBy,
     required this.description,
     required this.amountPaise,
     required this.category,
@@ -2683,6 +2713,9 @@ class ExpensesTableData extends DataClass
     map['id'] = Variable<String>(id);
     map['room_id'] = Variable<String>(roomId);
     map['paid_by'] = Variable<String>(paidBy);
+    if (!nullToAbsent || createdBy != null) {
+      map['created_by'] = Variable<String>(createdBy);
+    }
     map['description'] = Variable<String>(description);
     map['amount_paise'] = Variable<int>(amountPaise);
     map['category'] = Variable<String>(category);
@@ -2703,6 +2736,9 @@ class ExpensesTableData extends DataClass
       id: Value(id),
       roomId: Value(roomId),
       paidBy: Value(paidBy),
+      createdBy: createdBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdBy),
       description: Value(description),
       amountPaise: Value(amountPaise),
       category: Value(category),
@@ -2727,6 +2763,7 @@ class ExpensesTableData extends DataClass
       id: serializer.fromJson<String>(json['id']),
       roomId: serializer.fromJson<String>(json['roomId']),
       paidBy: serializer.fromJson<String>(json['paidBy']),
+      createdBy: serializer.fromJson<String?>(json['createdBy']),
       description: serializer.fromJson<String>(json['description']),
       amountPaise: serializer.fromJson<int>(json['amountPaise']),
       category: serializer.fromJson<String>(json['category']),
@@ -2744,6 +2781,7 @@ class ExpensesTableData extends DataClass
       'id': serializer.toJson<String>(id),
       'roomId': serializer.toJson<String>(roomId),
       'paidBy': serializer.toJson<String>(paidBy),
+      'createdBy': serializer.toJson<String?>(createdBy),
       'description': serializer.toJson<String>(description),
       'amountPaise': serializer.toJson<int>(amountPaise),
       'category': serializer.toJson<String>(category),
@@ -2759,6 +2797,7 @@ class ExpensesTableData extends DataClass
     String? id,
     String? roomId,
     String? paidBy,
+    Value<String?> createdBy = const Value.absent(),
     String? description,
     int? amountPaise,
     String? category,
@@ -2771,6 +2810,7 @@ class ExpensesTableData extends DataClass
     id: id ?? this.id,
     roomId: roomId ?? this.roomId,
     paidBy: paidBy ?? this.paidBy,
+    createdBy: createdBy.present ? createdBy.value : this.createdBy,
     description: description ?? this.description,
     amountPaise: amountPaise ?? this.amountPaise,
     category: category ?? this.category,
@@ -2785,6 +2825,7 @@ class ExpensesTableData extends DataClass
       id: data.id.present ? data.id.value : this.id,
       roomId: data.roomId.present ? data.roomId.value : this.roomId,
       paidBy: data.paidBy.present ? data.paidBy.value : this.paidBy,
+      createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       description: data.description.present
           ? data.description.value
           : this.description,
@@ -2808,6 +2849,7 @@ class ExpensesTableData extends DataClass
           ..write('id: $id, ')
           ..write('roomId: $roomId, ')
           ..write('paidBy: $paidBy, ')
+          ..write('createdBy: $createdBy, ')
           ..write('description: $description, ')
           ..write('amountPaise: $amountPaise, ')
           ..write('category: $category, ')
@@ -2825,6 +2867,7 @@ class ExpensesTableData extends DataClass
     id,
     roomId,
     paidBy,
+    createdBy,
     description,
     amountPaise,
     category,
@@ -2841,6 +2884,7 @@ class ExpensesTableData extends DataClass
           other.id == this.id &&
           other.roomId == this.roomId &&
           other.paidBy == this.paidBy &&
+          other.createdBy == this.createdBy &&
           other.description == this.description &&
           other.amountPaise == this.amountPaise &&
           other.category == this.category &&
@@ -2855,6 +2899,7 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpensesTableData> {
   final Value<String> id;
   final Value<String> roomId;
   final Value<String> paidBy;
+  final Value<String?> createdBy;
   final Value<String> description;
   final Value<int> amountPaise;
   final Value<String> category;
@@ -2868,6 +2913,7 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpensesTableData> {
     this.id = const Value.absent(),
     this.roomId = const Value.absent(),
     this.paidBy = const Value.absent(),
+    this.createdBy = const Value.absent(),
     this.description = const Value.absent(),
     this.amountPaise = const Value.absent(),
     this.category = const Value.absent(),
@@ -2882,6 +2928,7 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpensesTableData> {
     required String id,
     required String roomId,
     required String paidBy,
+    this.createdBy = const Value.absent(),
     required String description,
     required int amountPaise,
     this.category = const Value.absent(),
@@ -2902,6 +2949,7 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpensesTableData> {
     Expression<String>? id,
     Expression<String>? roomId,
     Expression<String>? paidBy,
+    Expression<String>? createdBy,
     Expression<String>? description,
     Expression<int>? amountPaise,
     Expression<String>? category,
@@ -2916,6 +2964,7 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpensesTableData> {
       if (id != null) 'id': id,
       if (roomId != null) 'room_id': roomId,
       if (paidBy != null) 'paid_by': paidBy,
+      if (createdBy != null) 'created_by': createdBy,
       if (description != null) 'description': description,
       if (amountPaise != null) 'amount_paise': amountPaise,
       if (category != null) 'category': category,
@@ -2932,6 +2981,7 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpensesTableData> {
     Value<String>? id,
     Value<String>? roomId,
     Value<String>? paidBy,
+    Value<String?>? createdBy,
     Value<String>? description,
     Value<int>? amountPaise,
     Value<String>? category,
@@ -2946,6 +2996,7 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpensesTableData> {
       id: id ?? this.id,
       roomId: roomId ?? this.roomId,
       paidBy: paidBy ?? this.paidBy,
+      createdBy: createdBy ?? this.createdBy,
       description: description ?? this.description,
       amountPaise: amountPaise ?? this.amountPaise,
       category: category ?? this.category,
@@ -2969,6 +3020,9 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpensesTableData> {
     }
     if (paidBy.present) {
       map['paid_by'] = Variable<String>(paidBy.value);
+    }
+    if (createdBy.present) {
+      map['created_by'] = Variable<String>(createdBy.value);
     }
     if (description.present) {
       map['description'] = Variable<String>(description.value);
@@ -3006,6 +3060,7 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpensesTableData> {
           ..write('id: $id, ')
           ..write('roomId: $roomId, ')
           ..write('paidBy: $paidBy, ')
+          ..write('createdBy: $createdBy, ')
           ..write('description: $description, ')
           ..write('amountPaise: $amountPaise, ')
           ..write('category: $category, ')
@@ -5906,6 +5961,453 @@ class PotContributionsTableCompanion
   }
 }
 
+class $PrivateSettingsTableTable extends PrivateSettingsTable
+    with TableInfo<$PrivateSettingsTableTable, PrivateSettingsTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PrivateSettingsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES profiles (id)',
+    ),
+  );
+  static const VerificationMeta _monthlyBudgetPaiseMeta =
+      const VerificationMeta('monthlyBudgetPaise');
+  @override
+  late final GeneratedColumn<int> monthlyBudgetPaise = GeneratedColumn<int>(
+    'monthly_budget_paise',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _monthlySalaryPaiseMeta =
+      const VerificationMeta('monthlySalaryPaise');
+  @override
+  late final GeneratedColumn<int> monthlySalaryPaise = GeneratedColumn<int>(
+    'monthly_salary_paise',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    monthlyBudgetPaise,
+    monthlySalaryPaise,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'private_settings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PrivateSettingsTableData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('monthly_budget_paise')) {
+      context.handle(
+        _monthlyBudgetPaiseMeta,
+        monthlyBudgetPaise.isAcceptableOrUnknown(
+          data['monthly_budget_paise']!,
+          _monthlyBudgetPaiseMeta,
+        ),
+      );
+    }
+    if (data.containsKey('monthly_salary_paise')) {
+      context.handle(
+        _monthlySalaryPaiseMeta,
+        monthlySalaryPaise.isAcceptableOrUnknown(
+          data['monthly_salary_paise']!,
+          _monthlySalaryPaiseMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PrivateSettingsTableData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PrivateSettingsTableData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      monthlyBudgetPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}monthly_budget_paise'],
+      ),
+      monthlySalaryPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}monthly_salary_paise'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $PrivateSettingsTableTable createAlias(String alias) {
+    return $PrivateSettingsTableTable(attachedDatabase, alias);
+  }
+}
+
+class PrivateSettingsTableData extends DataClass
+    implements Insertable<PrivateSettingsTableData> {
+  final String id;
+
+  /// Monthly budget for the Home hero card. Null = not set yet.
+  final int? monthlyBudgetPaise;
+
+  /// Monthly take-home salary. Null = not set yet.
+  final int? monthlySalaryPaise;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const PrivateSettingsTableData({
+    required this.id,
+    this.monthlyBudgetPaise,
+    this.monthlySalaryPaise,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || monthlyBudgetPaise != null) {
+      map['monthly_budget_paise'] = Variable<int>(monthlyBudgetPaise);
+    }
+    if (!nullToAbsent || monthlySalaryPaise != null) {
+      map['monthly_salary_paise'] = Variable<int>(monthlySalaryPaise);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  PrivateSettingsTableCompanion toCompanion(bool nullToAbsent) {
+    return PrivateSettingsTableCompanion(
+      id: Value(id),
+      monthlyBudgetPaise: monthlyBudgetPaise == null && nullToAbsent
+          ? const Value.absent()
+          : Value(monthlyBudgetPaise),
+      monthlySalaryPaise: monthlySalaryPaise == null && nullToAbsent
+          ? const Value.absent()
+          : Value(monthlySalaryPaise),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory PrivateSettingsTableData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PrivateSettingsTableData(
+      id: serializer.fromJson<String>(json['id']),
+      monthlyBudgetPaise: serializer.fromJson<int?>(json['monthlyBudgetPaise']),
+      monthlySalaryPaise: serializer.fromJson<int?>(json['monthlySalaryPaise']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'monthlyBudgetPaise': serializer.toJson<int?>(monthlyBudgetPaise),
+      'monthlySalaryPaise': serializer.toJson<int?>(monthlySalaryPaise),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  PrivateSettingsTableData copyWith({
+    String? id,
+    Value<int?> monthlyBudgetPaise = const Value.absent(),
+    Value<int?> monthlySalaryPaise = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => PrivateSettingsTableData(
+    id: id ?? this.id,
+    monthlyBudgetPaise: monthlyBudgetPaise.present
+        ? monthlyBudgetPaise.value
+        : this.monthlyBudgetPaise,
+    monthlySalaryPaise: monthlySalaryPaise.present
+        ? monthlySalaryPaise.value
+        : this.monthlySalaryPaise,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  PrivateSettingsTableData copyWithCompanion(
+    PrivateSettingsTableCompanion data,
+  ) {
+    return PrivateSettingsTableData(
+      id: data.id.present ? data.id.value : this.id,
+      monthlyBudgetPaise: data.monthlyBudgetPaise.present
+          ? data.monthlyBudgetPaise.value
+          : this.monthlyBudgetPaise,
+      monthlySalaryPaise: data.monthlySalaryPaise.present
+          ? data.monthlySalaryPaise.value
+          : this.monthlySalaryPaise,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PrivateSettingsTableData(')
+          ..write('id: $id, ')
+          ..write('monthlyBudgetPaise: $monthlyBudgetPaise, ')
+          ..write('monthlySalaryPaise: $monthlySalaryPaise, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    monthlyBudgetPaise,
+    monthlySalaryPaise,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PrivateSettingsTableData &&
+          other.id == this.id &&
+          other.monthlyBudgetPaise == this.monthlyBudgetPaise &&
+          other.monthlySalaryPaise == this.monthlySalaryPaise &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class PrivateSettingsTableCompanion
+    extends UpdateCompanion<PrivateSettingsTableData> {
+  final Value<String> id;
+  final Value<int?> monthlyBudgetPaise;
+  final Value<int?> monthlySalaryPaise;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const PrivateSettingsTableCompanion({
+    this.id = const Value.absent(),
+    this.monthlyBudgetPaise = const Value.absent(),
+    this.monthlySalaryPaise = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PrivateSettingsTableCompanion.insert({
+    required String id,
+    this.monthlyBudgetPaise = const Value.absent(),
+    this.monthlySalaryPaise = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<PrivateSettingsTableData> custom({
+    Expression<String>? id,
+    Expression<int>? monthlyBudgetPaise,
+    Expression<int>? monthlySalaryPaise,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (monthlyBudgetPaise != null)
+        'monthly_budget_paise': monthlyBudgetPaise,
+      if (monthlySalaryPaise != null)
+        'monthly_salary_paise': monthlySalaryPaise,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PrivateSettingsTableCompanion copyWith({
+    Value<String>? id,
+    Value<int?>? monthlyBudgetPaise,
+    Value<int?>? monthlySalaryPaise,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return PrivateSettingsTableCompanion(
+      id: id ?? this.id,
+      monthlyBudgetPaise: monthlyBudgetPaise ?? this.monthlyBudgetPaise,
+      monthlySalaryPaise: monthlySalaryPaise ?? this.monthlySalaryPaise,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (monthlyBudgetPaise.present) {
+      map['monthly_budget_paise'] = Variable<int>(monthlyBudgetPaise.value);
+    }
+    if (monthlySalaryPaise.present) {
+      map['monthly_salary_paise'] = Variable<int>(monthlySalaryPaise.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PrivateSettingsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('monthlyBudgetPaise: $monthlyBudgetPaise, ')
+          ..write('monthlySalaryPaise: $monthlySalaryPaise, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SyncQueueTableTable extends SyncQueueTable
     with TableInfo<$SyncQueueTableTable, SyncQueueTableData> {
   @override
@@ -6734,6 +7236,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PotsTableTable potsTable = $PotsTableTable(this);
   late final $PotContributionsTableTable potContributionsTable =
       $PotContributionsTableTable(this);
+  late final $PrivateSettingsTableTable privateSettingsTable =
+      $PrivateSettingsTableTable(this);
   late final $SyncQueueTableTable syncQueueTable = $SyncQueueTableTable(this);
   late final $SyncStateTableTable syncStateTable = $SyncStateTableTable(this);
   late final ProfileDao profileDao = ProfileDao(this as AppDatabase);
@@ -6756,6 +7260,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     settlementsTable,
     potsTable,
     potContributionsTable,
+    privateSettingsTable,
     syncQueueTable,
     syncStateTable,
   ];
@@ -6986,6 +7491,34 @@ final class $$ProfilesTableTableReferences
 
     final cache = $_typedResult.readTableOrNull(
       _potContributionsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $PrivateSettingsTableTable,
+    List<PrivateSettingsTableData>
+  >
+  _privateSettingsTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.privateSettingsTable,
+        aliasName: $_aliasNameGenerator(
+          db.profilesTable.id,
+          db.privateSettingsTable.id,
+        ),
+      );
+
+  $$PrivateSettingsTableTableProcessedTableManager
+  get privateSettingsTableRefs {
+    final manager = $$PrivateSettingsTableTableTableManager(
+      $_db,
+      $_db.privateSettingsTable,
+    ).filter((f) => f.id.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _privateSettingsTableRefsTable($_db),
     );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
@@ -7261,6 +7794,31 @@ class $$ProfilesTableTableFilterComposer
                     $removeJoinBuilderFromRootComposer,
               ),
         );
+    return f(composer);
+  }
+
+  Expression<bool> privateSettingsTableRefs(
+    Expression<bool> Function($$PrivateSettingsTableTableFilterComposer f) f,
+  ) {
+    final $$PrivateSettingsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.privateSettingsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PrivateSettingsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.privateSettingsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
@@ -7592,6 +8150,32 @@ class $$ProfilesTableTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> privateSettingsTableRefs<T extends Object>(
+    Expression<T> Function($$PrivateSettingsTableTableAnnotationComposer a) f,
+  ) {
+    final $$PrivateSettingsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.privateSettingsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PrivateSettingsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.privateSettingsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$ProfilesTableTableTableManager
@@ -7616,6 +8200,7 @@ class $$ProfilesTableTableTableManager
             bool personalExpensesTableRefs,
             bool potsTableRefs,
             bool potContributionsTableRefs,
+            bool privateSettingsTableRefs,
           })
         > {
   $$ProfilesTableTableTableManager(_$AppDatabase db, $ProfilesTableTable table)
@@ -7707,6 +8292,7 @@ class $$ProfilesTableTableTableManager
                 personalExpensesTableRefs = false,
                 potsTableRefs = false,
                 potContributionsTableRefs = false,
+                privateSettingsTableRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -7719,6 +8305,7 @@ class $$ProfilesTableTableTableManager
                     if (personalExpensesTableRefs) db.personalExpensesTable,
                     if (potsTableRefs) db.potsTable,
                     if (potContributionsTableRefs) db.potContributionsTable,
+                    if (privateSettingsTableRefs) db.privateSettingsTable,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -7891,6 +8478,26 @@ class $$ProfilesTableTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (privateSettingsTableRefs)
+                        await $_getPrefetchedData<
+                          ProfilesTableData,
+                          $ProfilesTableTable,
+                          PrivateSettingsTableData
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProfilesTableTableReferences
+                              ._privateSettingsTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProfilesTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).privateSettingsTableRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) =>
+                                  referencedItems.where((e) => e.id == item.id),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -7920,6 +8527,7 @@ typedef $$ProfilesTableTableProcessedTableManager =
         bool personalExpensesTableRefs,
         bool potsTableRefs,
         bool potContributionsTableRefs,
+        bool privateSettingsTableRefs,
       })
     >;
 typedef $$RoomsTableTableCreateCompanionBuilder =
@@ -9777,6 +10385,7 @@ typedef $$ExpensesTableTableCreateCompanionBuilder =
       required String id,
       required String roomId,
       required String paidBy,
+      Value<String?> createdBy,
       required String description,
       required int amountPaise,
       Value<String> category,
@@ -9792,6 +10401,7 @@ typedef $$ExpensesTableTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> roomId,
       Value<String> paidBy,
+      Value<String?> createdBy,
       Value<String> description,
       Value<int> amountPaise,
       Value<String> category,
@@ -9889,6 +10499,11 @@ class $$ExpensesTableTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdBy => $composableBuilder(
+    column: $table.createdBy,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10018,6 +10633,11 @@ class $$ExpensesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get description => $composableBuilder(
     column: $table.description,
     builder: (column) => ColumnOrderings(column),
@@ -10116,6 +10736,9 @@ class $$ExpensesTableTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get createdBy =>
+      $composableBuilder(column: $table.createdBy, builder: (column) => column);
 
   GeneratedColumn<String> get description => $composableBuilder(
     column: $table.description,
@@ -10255,6 +10878,7 @@ class $$ExpensesTableTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> roomId = const Value.absent(),
                 Value<String> paidBy = const Value.absent(),
+                Value<String?> createdBy = const Value.absent(),
                 Value<String> description = const Value.absent(),
                 Value<int> amountPaise = const Value.absent(),
                 Value<String> category = const Value.absent(),
@@ -10268,6 +10892,7 @@ class $$ExpensesTableTableTableManager
                 id: id,
                 roomId: roomId,
                 paidBy: paidBy,
+                createdBy: createdBy,
                 description: description,
                 amountPaise: amountPaise,
                 category: category,
@@ -10283,6 +10908,7 @@ class $$ExpensesTableTableTableManager
                 required String id,
                 required String roomId,
                 required String paidBy,
+                Value<String?> createdBy = const Value.absent(),
                 required String description,
                 required int amountPaise,
                 Value<String> category = const Value.absent(),
@@ -10296,6 +10922,7 @@ class $$ExpensesTableTableTableManager
                 id: id,
                 roomId: roomId,
                 paidBy: paidBy,
+                createdBy: createdBy,
                 description: description,
                 amountPaise: amountPaise,
                 category: category,
@@ -13066,6 +13693,367 @@ typedef $$PotContributionsTableTableProcessedTableManager =
       PotContributionsTableData,
       PrefetchHooks Function({bool potId, bool userId})
     >;
+typedef $$PrivateSettingsTableTableCreateCompanionBuilder =
+    PrivateSettingsTableCompanion Function({
+      required String id,
+      Value<int?> monthlyBudgetPaise,
+      Value<int?> monthlySalaryPaise,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$PrivateSettingsTableTableUpdateCompanionBuilder =
+    PrivateSettingsTableCompanion Function({
+      Value<String> id,
+      Value<int?> monthlyBudgetPaise,
+      Value<int?> monthlySalaryPaise,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+final class $$PrivateSettingsTableTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $PrivateSettingsTableTable,
+          PrivateSettingsTableData
+        > {
+  $$PrivateSettingsTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ProfilesTableTable _idTable(_$AppDatabase db) =>
+      db.profilesTable.createAlias(
+        $_aliasNameGenerator(db.privateSettingsTable.id, db.profilesTable.id),
+      );
+
+  $$ProfilesTableTableProcessedTableManager get id {
+    final $_column = $_itemColumn<String>('id')!;
+
+    final manager = $$ProfilesTableTableTableManager(
+      $_db,
+      $_db.profilesTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_idTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PrivateSettingsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $PrivateSettingsTableTable> {
+  $$PrivateSettingsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get monthlyBudgetPaise => $composableBuilder(
+    column: $table.monthlyBudgetPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get monthlySalaryPaise => $composableBuilder(
+    column: $table.monthlySalaryPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ProfilesTableTableFilterComposer get id {
+    final $$ProfilesTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.profilesTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProfilesTableTableFilterComposer(
+            $db: $db,
+            $table: $db.profilesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PrivateSettingsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $PrivateSettingsTableTable> {
+  $$PrivateSettingsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get monthlyBudgetPaise => $composableBuilder(
+    column: $table.monthlyBudgetPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get monthlySalaryPaise => $composableBuilder(
+    column: $table.monthlySalaryPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ProfilesTableTableOrderingComposer get id {
+    final $$ProfilesTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.profilesTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProfilesTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.profilesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PrivateSettingsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PrivateSettingsTableTable> {
+  $$PrivateSettingsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get monthlyBudgetPaise => $composableBuilder(
+    column: $table.monthlyBudgetPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get monthlySalaryPaise => $composableBuilder(
+    column: $table.monthlySalaryPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  $$ProfilesTableTableAnnotationComposer get id {
+    final $$ProfilesTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.profilesTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProfilesTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.profilesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PrivateSettingsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PrivateSettingsTableTable,
+          PrivateSettingsTableData,
+          $$PrivateSettingsTableTableFilterComposer,
+          $$PrivateSettingsTableTableOrderingComposer,
+          $$PrivateSettingsTableTableAnnotationComposer,
+          $$PrivateSettingsTableTableCreateCompanionBuilder,
+          $$PrivateSettingsTableTableUpdateCompanionBuilder,
+          (PrivateSettingsTableData, $$PrivateSettingsTableTableReferences),
+          PrivateSettingsTableData,
+          PrefetchHooks Function({bool id})
+        > {
+  $$PrivateSettingsTableTableTableManager(
+    _$AppDatabase db,
+    $PrivateSettingsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PrivateSettingsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PrivateSettingsTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$PrivateSettingsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<int?> monthlyBudgetPaise = const Value.absent(),
+                Value<int?> monthlySalaryPaise = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PrivateSettingsTableCompanion(
+                id: id,
+                monthlyBudgetPaise: monthlyBudgetPaise,
+                monthlySalaryPaise: monthlySalaryPaise,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<int?> monthlyBudgetPaise = const Value.absent(),
+                Value<int?> monthlySalaryPaise = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PrivateSettingsTableCompanion.insert(
+                id: id,
+                monthlyBudgetPaise: monthlyBudgetPaise,
+                monthlySalaryPaise: monthlySalaryPaise,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$PrivateSettingsTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({id = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (id) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.id,
+                                referencedTable:
+                                    $$PrivateSettingsTableTableReferences
+                                        ._idTable(db),
+                                referencedColumn:
+                                    $$PrivateSettingsTableTableReferences
+                                        ._idTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PrivateSettingsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PrivateSettingsTableTable,
+      PrivateSettingsTableData,
+      $$PrivateSettingsTableTableFilterComposer,
+      $$PrivateSettingsTableTableOrderingComposer,
+      $$PrivateSettingsTableTableAnnotationComposer,
+      $$PrivateSettingsTableTableCreateCompanionBuilder,
+      $$PrivateSettingsTableTableUpdateCompanionBuilder,
+      (PrivateSettingsTableData, $$PrivateSettingsTableTableReferences),
+      PrivateSettingsTableData,
+      PrefetchHooks Function({bool id})
+    >;
 typedef $$SyncQueueTableTableCreateCompanionBuilder =
     SyncQueueTableCompanion Function({
       required String opId,
@@ -13533,6 +14521,8 @@ class $AppDatabaseManager {
       $$PotsTableTableTableManager(_db, _db.potsTable);
   $$PotContributionsTableTableTableManager get potContributionsTable =>
       $$PotContributionsTableTableTableManager(_db, _db.potContributionsTable);
+  $$PrivateSettingsTableTableTableManager get privateSettingsTable =>
+      $$PrivateSettingsTableTableTableManager(_db, _db.privateSettingsTable);
   $$SyncQueueTableTableTableManager get syncQueueTable =>
       $$SyncQueueTableTableTableManager(_db, _db.syncQueueTable);
   $$SyncStateTableTableTableManager get syncStateTable =>

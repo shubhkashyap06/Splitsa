@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../core/config/app_config.dart';
 import '../local/database.dart';
+import '../local/device_prefs.dart';
 import '../remote/remote_gateway.dart';
 import '../remote/session.dart';
 import '../remote/supabase_service.dart';
@@ -84,6 +85,7 @@ class AccountRepository {
   /// Signs out and wipes the local DB so the next account on this device
   /// never sees cached data from this one.
   Future<void> signOut() async {
+    await clearPrivateDevicePrefs(); // salary + SMS import log
     if (AppConfig.instance.demoMode) {
       await _db.clearAll(); // demo re-seeds on next launch
       return;

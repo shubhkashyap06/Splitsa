@@ -43,8 +43,6 @@ class ProfileRepository {
     String? displayName,
     String? upiId,
     bool clearUpi = false,
-    int? monthlyBudgetPaise,
-    bool clearBudget = false,
     bool? regularNotifications,
     String? quietStart,
     String? quietEnd,
@@ -55,9 +53,6 @@ class ProfileRepository {
     }
     final upiError = validateUpi(upiId);
     if (upiError != null) throw ProfileValidationError(upiError);
-    if (monthlyBudgetPaise != null && monthlyBudgetPaise < 0) {
-      throw const ProfileValidationError('Budget can\'t be negative');
-    }
 
     final now = DateTime.now();
     await _db.transaction(() async {
@@ -71,11 +66,6 @@ class ProfileRepository {
           upiId: clearUpi
               ? const Value(null)
               : (upiId == null ? const Value.absent() : Value(upiId.trim())),
-          monthlyBudgetPaise: clearBudget
-              ? const Value(null)
-              : (monthlyBudgetPaise == null
-                    ? const Value.absent()
-                    : Value(monthlyBudgetPaise)),
           notificationsRegularEnabled: regularNotifications == null
               ? const Value.absent()
               : Value(regularNotifications),
@@ -96,6 +86,62 @@ class ProfileRepository {
           profilesSync.toRemote(row),
         );
       }
+    });
+    _onWrite();
+  }
+
+  /// Sets (or clears, with null) the monthly budget. Written to the
+  /// owner-only `private_settings` row — never to `profiles`, which room
+  /// co-members can read.
+  Future<void> setBudget(String userId, int? paise) {
+    if (paise != null && paise < 0) {
+      throw const ProfileValidationError('Budget can\'t be negative');
+    }
+    return _setPrivate(userId, 'monthly_budget_paise', budget: Value(paise));
+  }
+
+  /// Sets (or clears) the monthly salary, in the same owner-only row.
+  Future<void> setSalary(String userId, int? paise) {
+    if (paise != null && paise < 0) {
+      throw const ProfileValidationError('Salary can\'t be negative');
+    }
+    return _setPrivate(userId, 'monthly_salary_paise', salary: Value(paise));
+  }
+
+  /// Writes one field of the private row locally and queues just that field
+  /// for the server, so a budget edit on one phone and a salary edit on
+  /// another never overwrite each other.
+  Future<void> _setPrivate(
+    String userId,
+    String remoteColumn, {
+    Value<int?> budget = const Value.absent(),
+    Value<int?> salary = const Value.absent(),
+  }) async {
+    final now = DateTime.now();
+    await _db.transaction(() async {
+      final existing = await (_db.select(
+        _db.privateSettingsTable,
+      )..where((t) => t.id.equals(userId))).getSingleOrNull();
+      final row = PrivateSettingsTableData(
+        id: userId,
+        monthlyBudgetPaise: budget.present
+            ? budget.value
+            : existing?.monthlyBudgetPaise,
+        monthlySalaryPaise: salary.present
+            ? salary.value
+            : existing?.monthlySalaryPaise,
+        createdAt: existing?.createdAt ?? now,
+        updatedAt: now,
+        deletedAt: null,
+      );
+      await _db.into(_db.privateSettingsTable).insertOnConflictUpdate(row);
+      // The server creates this row together with the profile, so an
+      // update is always enough (and never races another device's insert).
+      final remote = privateSettingsSync.toRemote(row);
+      await _outbox.update(privateSettingsSync.name, userId, {
+        'id': userId,
+        remoteColumn: remote[remoteColumn],
+      });
     });
     _onWrite();
   }

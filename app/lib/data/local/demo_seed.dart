@@ -47,12 +47,24 @@ Future<void> seedDemoData(AppDatabase db) async {
               upiId: upi,
               email: pid == kDemoUserId ? kDemoEmail : null,
               notificationsRegularEnabled: true,
-              monthlyBudgetPaise: pid == kDemoUserId ? 3000000 : null,
               createdAt: ago(200),
               updatedAt: ago(200),
             ),
           );
     }
+
+    // Owner-only settings (budget, salary) — never on the shared profile row.
+    await db
+        .into(db.privateSettingsTable)
+        .insert(
+          PrivateSettingsTableData(
+            id: kDemoUserId,
+            monthlyBudgetPaise: 3000000,
+            monthlySalaryPaise: 6500000,
+            createdAt: ago(200),
+            updatedAt: ago(200),
+          ),
+        );
 
     // ── Rooms ────────────────────────────────────────────────────────────
     final rooms = {
@@ -107,6 +119,7 @@ Future<void> seedDemoData(AppDatabase db) async {
               id: eid,
               roomId: room,
               paidBy: payer,
+              createdBy: payer,
               description: desc,
               amountPaise: total,
               category: cat,

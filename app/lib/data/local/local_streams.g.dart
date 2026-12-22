@@ -156,6 +156,27 @@ final myProfileProvider =
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef MyProfileRef = AutoDisposeStreamProviderRef<ProfilesTableData?>;
+String _$myPrivateSettingsHash() => r'64a73a81e1ef24c2b121ceb50be2ea5fb7aafb53';
+
+/// My owner-only settings (monthly budget). Null until set / first pull.
+///
+/// Copied from [myPrivateSettings].
+@ProviderFor(myPrivateSettings)
+final myPrivateSettingsProvider =
+    AutoDisposeStreamProvider<PrivateSettingsTableData?>.internal(
+      myPrivateSettings,
+      name: r'myPrivateSettingsProvider',
+      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$myPrivateSettingsHash,
+      dependencies: null,
+      allTransitiveDependencies: null,
+    );
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+typedef MyPrivateSettingsRef =
+    AutoDisposeStreamProviderRef<PrivateSettingsTableData?>;
 String _$allPotsHash() => r'877f3a58fb24e90017a4d304d661659b075e5511';
 
 /// See also [allPots].

@@ -9,6 +9,11 @@ class ExpensesTable extends Table {
   TextColumn get id => text()();
   TextColumn get roomId => text().references(RoomsTable, #id)();
   TextColumn get paidBy => text().references(ProfilesTable, #id)();
+
+  /// Who logged it (may differ from the payer: "Aditi paid 600"). Set by
+  /// the server from the caller's login; null only for rows synced before
+  /// the column existed. The author and the payer may both delete it.
+  TextColumn get createdBy => text().nullable()();
   TextColumn get description => text()();
   IntColumn get amountPaise => integer()();
   TextColumn get category => text().withDefault(const Constant('other'))();

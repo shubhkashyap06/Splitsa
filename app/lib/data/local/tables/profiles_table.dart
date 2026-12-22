@@ -15,7 +15,9 @@ class ProfilesTable extends Table {
       boolean().withDefault(const Constant(true))();
   TextColumn get quietHoursStart => text().nullable()(); // "HH:MM"
   TextColumn get quietHoursEnd => text().nullable()(); // "HH:MM"
-  /// Monthly budget for the Home hero card. Null = not set yet.
+  /// Deprecated — the budget moved to [PrivateSettingsTable] because profile
+  /// rows are visible to room co-members. Always null since schema v3; kept
+  /// only so older local databases don't need a table rebuild.
   IntColumn get monthlyBudgetPaise => integer().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();

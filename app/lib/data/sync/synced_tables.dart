@@ -68,7 +68,6 @@ final profilesSync = SyncedTable<ProfilesTableData>(
     ),
     quietHoursStart: Value(_hhmm(j['quiet_hours_start'])),
     quietHoursEnd: Value(_hhmm(j['quiet_hours_end'])),
-    monthlyBudgetPaise: Value(_intn(j['monthly_budget_paise'])),
     createdAt: _dt(j['created_at']),
     updatedAt: _dt(j['updated_at']),
     deletedAt: Value(_dtn(j['deleted_at'])),
@@ -81,7 +80,27 @@ final profilesSync = SyncedTable<ProfilesTableData>(
     'notifications_regular_enabled': r.notificationsRegularEnabled,
     'quiet_hours_start': r.quietHoursStart,
     'quiet_hours_end': r.quietHoursEnd,
+  },
+);
+
+/// Owner-only settings (RLS: id = auth.uid()). The server creates the row
+/// with the profile, so the client only ever pushes updates.
+final privateSettingsSync = SyncedTable<PrivateSettingsTableData>(
+  name: 'private_settings',
+  table: (db) => db.privateSettingsTable,
+  idOf: (r) => r.id,
+  fromRemote: (j) => PrivateSettingsTableCompanion.insert(
+    id: j['id'] as String,
+    monthlyBudgetPaise: Value(_intn(j['monthly_budget_paise'])),
+    monthlySalaryPaise: Value(_intn(j['monthly_salary_paise'])),
+    createdAt: _dt(j['created_at']),
+    updatedAt: _dt(j['updated_at']),
+    deletedAt: Value(_dtn(j['deleted_at'])),
+  ),
+  toRemote: (r) => {
+    'id': r.id,
     'monthly_budget_paise': r.monthlyBudgetPaise,
+    'monthly_salary_paise': r.monthlySalaryPaise,
   },
 );
 
@@ -139,6 +158,7 @@ final expensesSync = SyncedTable<ExpensesTableData>(
     id: j['id'] as String,
     roomId: j['room_id'] as String,
     paidBy: j['paid_by'] as String,
+    createdBy: Value(j['created_by'] as String?),
     description: j['description'] as String,
     amountPaise: _int(j['amount_paise']),
     category: Value(j['category'] as String? ?? 'other'),
@@ -152,6 +172,9 @@ final expensesSync = SyncedTable<ExpensesTableData>(
     'id': r.id,
     'room_id': r.roomId,
     'paid_by': r.paidBy,
+    // The server overwrites this with the caller's id; sent so the shape
+    // matches the table.
+    'created_by': r.createdBy,
     'description': r.description,
     'amount_paise': r.amountPaise,
     'category': r.category,
@@ -295,6 +318,7 @@ final potContributionsSync = SyncedTable<PotContributionsTableData>(
 /// Pull order: parents before children.
 final List<SyncedTable<dynamic>> kSyncedTables = [
   profilesSync,
+  privateSettingsSync,
   roomsSync,
   roomMembersSync,
   expensesSync,
