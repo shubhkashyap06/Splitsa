@@ -79,6 +79,9 @@ Deno.serve(async (req: Request) => {
     const existing = await findSettlement(admin, op_id);
     if (existing) {
       if (existing.payer_id !== user.id) return error(req, 409, 'op_id already used');
+      if (existing.deleted_at) {
+        return error(req, 409, 'This payment was marked as not received — start a new one');
+      }
       return respond(Number(existing.amount_paise), existing.created_at);
     }
 
@@ -132,8 +135,13 @@ Deno.serve(async (req: Request) => {
 async function findSettlement(admin: any, opId: string) {
   const { data } = await admin
     .from('settlements')
-    .select('payer_id, amount_paise, created_at')
+    .select('payer_id, amount_paise, created_at, deleted_at')
     .eq('id', opId)
     .maybeSingle();
-  return data as { payer_id: string; amount_paise: number; created_at: string } | null;
+  return data as {
+    payer_id: string;
+    amount_paise: number;
+    created_at: string;
+    deleted_at: string | null;
+  } | null;
 }

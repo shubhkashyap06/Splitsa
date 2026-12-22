@@ -9,6 +9,11 @@
 --   • No model_versions rows inserted — table exists but stays empty until ML ships
 -- =============================================================================
 
+-- is_room_member() below reads room_members, which is created further down.
+-- Postgres would reject that body at CREATE time on a fresh database, so
+-- defer the check to first use (as pg_dump does). Applies to this file only.
+SET check_function_bodies = off;
+
 -- ---------------------------------------------------------------------------
 -- Extensions
 -- ---------------------------------------------------------------------------
@@ -62,17 +67,7 @@ CREATE POLICY "profiles_select_own"   ON public.profiles FOR SELECT USING (id = 
 CREATE POLICY "profiles_insert_own"   ON public.profiles FOR INSERT WITH CHECK (id = (SELECT auth.uid()));
 CREATE POLICY "profiles_update_own"   ON public.profiles FOR UPDATE USING (id = (SELECT auth.uid()));
 
--- Room members can read each other's profiles (needed to display names/avatars)
-CREATE POLICY "profiles_select_room_members" ON public.profiles FOR SELECT USING (
-  EXISTS (
-    SELECT 1 FROM public.room_members a
-    JOIN public.room_members b ON b.room_id = a.room_id
-    WHERE a.user_id = (SELECT auth.uid())
-      AND b.user_id = profiles.id
-      AND a.deleted_at IS NULL
-      AND b.deleted_at IS NULL
-  )
-);
+-- (Room co-members' read policy is created after room_members, below.)
 
 -- Trigger: create a profile row when a new auth user is created
 CREATE OR REPLACE FUNCTION public.handle_new_user()
@@ -145,6 +140,20 @@ ALTER TABLE public.room_members ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "room_members_select_members" ON public.room_members FOR SELECT
   USING (public.is_room_member(room_id));
+
+-- Declared here, not with profiles: a policy can only reference a table
+-- that already exists, and room_members is created just above.
+-- Room members can read each other's profiles (needed to display names/avatars)
+CREATE POLICY "profiles_select_room_members" ON public.profiles FOR SELECT USING (
+  EXISTS (
+    SELECT 1 FROM public.room_members a
+    JOIN public.room_members b ON b.room_id = a.room_id
+    WHERE a.user_id = (SELECT auth.uid())
+      AND b.user_id = profiles.id
+      AND a.deleted_at IS NULL
+      AND b.deleted_at IS NULL
+  )
+);
 
 -- Inserts come only from the room-invite Edge Function (service role)
 -- so no INSERT policy is granted to authenticated users directly.
