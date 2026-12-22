@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:splitsa/data/local/daos/sync_dao.dart';
 import 'package:splitsa/data/local/database.dart';
 import 'package:splitsa/data/repositories/expense_repository.dart';
+import 'package:splitsa/data/repositories/profile_repository.dart';
 import 'package:splitsa/data/repositories/room_repository.dart';
 import 'package:splitsa/data/sync/sync_engine.dart';
 
@@ -181,6 +182,106 @@ void main() {
       expect(roomId, isNotEmpty);
     },
   );
+
+  group('budget is private', () {
+    test('setBudget writes private_settings, never the profile row', () async {
+      final now = DateTime.utc(2026, 12, 1).toIso8601String();
+      // The server creates both rows at sign-up.
+      remote.seed('profiles', {
+        'id': me,
+        'display_name': 'Me',
+        'created_at': now,
+      });
+      remote.seed('private_settings', {'id': me, 'created_at': now});
+      await engine.sync(force: true);
+
+      final profiles = ProfileRepository(db);
+      await profiles.setBudget(me, 3000000);
+      await profiles.update(me, displayName: 'Shubh');
+      await engine.sync(force: true);
+
+      expect(
+        remote.tables['private_settings']![me]!['monthly_budget_paise'],
+        3000000,
+      );
+      final pushedProfile = remote.tables['profiles']![me]!;
+      expect(pushedProfile['display_name'], 'Shubh');
+      expect(pushedProfile.containsKey('monthly_budget_paise'), isFalse);
+      expect(remote.calls, contains('update:private_settings:$me'));
+    });
+
+    test('a budget set on another device arrives through the pull', () async {
+      final now = DateTime.utc(2026, 12, 1).toIso8601String();
+      remote.seed('profiles', {
+        'id': me,
+        'display_name': 'Me',
+        'created_at': now,
+      });
+      remote.seed('private_settings', {
+        'id': me,
+        'monthly_budget_paise': 2500000,
+        'created_at': now,
+      });
+      await engine.sync(force: true);
+
+      final row = await (db.select(
+        db.privateSettingsTable,
+      )..where((t) => t.id.equals(me))).getSingle();
+      expect(row.monthlyBudgetPaise, 2500000);
+    });
+
+    test('clearing the budget pushes null', () async {
+      final now = DateTime.utc(2026, 12, 1).toIso8601String();
+      remote.seed('profiles', {
+        'id': me,
+        'display_name': 'Me',
+        'created_at': now,
+      });
+      remote.seed('private_settings', {
+        'id': me,
+        'monthly_budget_paise': 2500000,
+        'created_at': now,
+      });
+      await engine.sync(force: true);
+
+      await ProfileRepository(db).setBudget(me, null);
+      await engine.sync(force: true);
+      expect(
+        remote.tables['private_settings']![me]!['monthly_budget_paise'],
+        isNull,
+      );
+    });
+
+    test('salary syncs privately and never clobbers a budget edited '
+        'on another device', () async {
+      final now = DateTime.utc(2026, 12, 1).toIso8601String();
+      remote.seed('profiles', {
+        'id': me,
+        'display_name': 'Me',
+        'created_at': now,
+      });
+      remote.seed('private_settings', {
+        'id': me,
+        'monthly_budget_paise': 2500000,
+        'created_at': now,
+      });
+      await engine.sync(force: true);
+
+      // Another device changes the budget; this one sets the salary
+      // before it has pulled that change.
+      remote.tables['private_settings']![me]!['monthly_budget_paise'] = 4000000;
+      await ProfileRepository(db).setSalary(me, 6500000);
+      await engine.sync(force: true);
+
+      final server = remote.tables['private_settings']![me]!;
+      expect(server['monthly_salary_paise'], 6500000);
+      expect(server['monthly_budget_paise'], 4000000);
+      expect(
+        remote.tables['profiles']![me]!.containsKey('monthly_salary_paise'),
+        isFalse,
+      );
+    });
+  });
 
   test('delta pull upserts remote rows and advances the watermark', () async {
     final roomId = await roomWithAditi();
