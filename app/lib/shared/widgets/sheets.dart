@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text_styles.dart';
+import 'icon_badge.dart';
 import 'motion.dart';
 
 /// Opens a bottom sheet that springs up with a small rubber-band overshoot.
@@ -19,7 +20,7 @@ Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder) {
     backgroundColor: Colors.transparent,
     barrierColor: AppColors.isNight
         ? const Color(0x99000000)
-        : const Color(0x5917171A),
+        : const Color(0x801D1C1A),
     sheetAnimationStyle: const AnimationStyle(
       curve: Motion.spring,
       duration: Duration(milliseconds: 520),
@@ -44,7 +45,7 @@ class DarkSheet extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.background,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.xl,
@@ -99,6 +100,7 @@ class PillButton extends StatelessWidget {
     this.foreground,
     this.loading = false,
     this.icon,
+    this.trailingIcon,
   });
   final String label;
   final VoidCallback? onPressed;
@@ -106,6 +108,7 @@ class PillButton extends StatelessWidget {
   final Color? foreground;
   final bool loading;
   final IconData? icon;
+  final IconData? trailingIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -144,6 +147,10 @@ class PillButton extends StatelessWidget {
                           : fg.withValues(alpha: 0.6),
                     ),
                   ),
+                  if (trailingIcon != null) ...[
+                    const SizedBox(width: 8),
+                    Icon(trailingIcon, size: 20, color: fg),
+                  ],
                 ],
               ),
       ),
@@ -210,7 +217,7 @@ class DarkField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     OutlineInputBorder border(Color c, [double w = 1.5]) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(10),
       borderSide: BorderSide(color: c, width: w),
     );
     return Column(
@@ -242,8 +249,8 @@ class DarkField extends StatelessWidget {
               horizontal: 18,
               vertical: 16,
             ),
-            enabledBorder: border(Colors.transparent),
-            focusedBorder: border(AppColors.jade),
+            enabledBorder: border(AppColors.cardBorder, 1.3),
+            focusedBorder: border(AppColors.jade, 2),
             errorBorder: border(AppColors.rust),
             focusedErrorBorder: border(AppColors.rust),
           ),
@@ -253,7 +260,7 @@ class DarkField extends StatelessWidget {
   }
 }
 
-/// Friendly empty state — a gently floating icon, never a blank screen.
+/// Friendly empty state, never a blank screen.
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -273,20 +280,10 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.xl),
-      decoration: AppColors.cardDecoration(radius: 28),
+      decoration: AppColors.cardDecoration(),
       child: Column(
         children: [
-          Floating(
-            child: Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: AppColors.jadeTint,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 30, color: AppColors.jade),
-            ),
-          ),
+          IconBadge(icon: icon, size: 56, sunny: true),
           const SizedBox(height: AppSpacing.md),
           Text(
             title,

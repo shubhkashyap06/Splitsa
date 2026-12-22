@@ -38,6 +38,7 @@ class FeedItem {
     required this.splitUserIds,
     required this.myDeltaPaise,
     required this.involvesMe,
+    required this.myPartPaise,
     required this.pending,
   });
   final ExpensesTableData expense;
@@ -46,6 +47,9 @@ class FeedItem {
   /// What this expense did to *my* balance: + I lent, − I borrowed.
   final int myDeltaPaise;
   final bool involvesMe;
+
+  /// My own share of the bill, whoever paid it.
+  final int myPartPaise;
 
   /// Written locally, not yet confirmed by the server.
   final bool pending;
@@ -182,6 +186,7 @@ RoomDetail? roomDetail(Ref ref, String roomId) {
         splitUserIds: splits.map((s) => s.userId).toList(),
         myDeltaPaise: iPaid ? e.amountPaise - myShare : -myShare,
         involvesMe: iPaid || myShare > 0,
+        myPartPaise: myShare,
         pending: pending.contains(e.id),
       ),
     );

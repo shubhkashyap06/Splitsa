@@ -8,25 +8,24 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/money.dart';
-import '../../../data/local/device_prefs.dart';
+import '../../../data/local/database.dart';
 import '../../../data/local/local_streams.dart';
 import '../../../data/remote/session.dart';
 import '../../../data/sync/sync_engine.dart';
 import '../../../data/sync/sync_providers.dart';
 import '../../../shared/widgets/avatar_widget.dart';
 import '../../../shared/widgets/icon_badge.dart';
+import '../../../shared/widgets/money_charts.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/motion.dart';
-import '../../../shared/widgets/progress_ring.dart';
 import '../../../shared/widgets/sheets.dart';
 import '../../expenses/presentation/add_flow.dart';
 import '../../insights/application/insights_providers.dart';
 import '../../insights/presentation/widgets/nudge_sheet.dart';
-import '../../recommendations/recommendation_models.dart';
 import '../../profile/presentation/widgets/edit_field_sheets.dart';
 import '../../rooms/application/room_providers.dart';
-import '../../rooms/presentation/widgets/room_icons.dart';
 import '../../rooms/presentation/widgets/room_invite_sheet.dart';
+import '../../rooms/presentation/widgets/settle_list_sheet.dart';
 import '../application/home_providers.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -67,33 +66,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final profile = ref.watch(myProfileProvider).valueOrNull;
-    final firstName = (profile?.displayName ?? '').split(' ').first;
+    final rooms = ref.watch(roomSummariesProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
+        bottom: false,
         child: RefreshIndicator(
-          color: AppColors.jade,
-          backgroundColor: AppColors.card,
+          color: AppColors.ink,
+          backgroundColor: AppColors.sun,
           onRefresh: () => ref.read(syncSchedulerProvider).syncNow(),
           child: ListView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.xl,
-              vertical: AppSpacing.md,
-            ),
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 120),
             children: [
-              RiseIn(child: _Header(firstName: firstName)),
-              const SizedBox(height: AppSpacing.xxl),
-              const RiseIn(index: 1, child: _BudgetHeroCard()),
-              const SizedBox(height: AppSpacing.xxl),
-              const RiseIn(index: 2, child: _RoomsStrip()),
-              const SizedBox(height: AppSpacing.xl),
-              const RiseIn(index: 3, child: _SpendingSummaryCard()),
-              const RiseIn(index: 4, child: _InsightsTeaser()),
+              const _Header(),
               const SizedBox(height: AppSpacing.md),
-              const RiseIn(index: 5, child: _PotliPickCard()),
-              const SizedBox(height: 120), // clears the floating tab bar
+              const _MonthCards(),
+              const SizedBox(height: AppSpacing.xl),
+              Text('Who owes who', style: AppTextStyles.titleSmall),
+              const SizedBox(height: 10),
+              if (rooms != null && rooms.isEmpty)
+                EmptyState(
+                  icon: Icons.group_add_outlined,
+                  title: 'No rooms yet',
+                  body:
+                      'Make one for your flat or trip, or join with a code from a friend.',
+                  actionLabel: 'Create or join a room',
+                  onAction: () => RoomInviteSheet.showCreateOrJoin(context),
+                )
+              else
+                const _DebtCards(),
+              const _SavingsTip(),
+              const SizedBox(height: AppSpacing.xl),
+              const _Latest(),
             ],
           ),
         ),
@@ -102,58 +107,70 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-// ── 1. Header ─────────────────────────────────────────────────────────────
+// ── Header ────────────────────────────────────────────────────────────────
 
 class _Header extends ConsumerWidget {
-  const _Header({required this.firstName});
-  final String firstName;
+  const _Header();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final me = ref.watch(currentUserIdProvider) ?? '';
+    final profile = ref.watch(myProfileProvider).valueOrNull;
+    final firstName = (profile?.displayName ?? '').split(' ').first;
     final pending = ref.watch(pendingRowIdsProvider).valueOrNull?.length ?? 0;
-    final phase = ref.watch(syncStatusProvider).valueOrNull?.phase;
+    final offline =
+        ref.watch(syncStatusProvider).valueOrNull?.phase == SyncPhase.offline;
+    // Only say something about syncing when there is something to say.
+    final sync = offline
+        ? (pending > 0 ? 'Offline, $pending to sync' : 'Offline')
+        : (pending > 0 ? '$pending syncing' : null);
 
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Semantics(
+          button: true,
+          label: 'Your profile',
+          child: GestureDetector(
+            onTap: () => context.push('/profile'),
+            child: SplitsaAvatar(
+              name: firstName.isEmpty ? '?' : firstName,
+              tone: AppColors.sun,
+              size: 44,
+            ),
+          ),
+        ),
         Expanded(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Text(
-                    DateFormat('EEEE, d MMM').format(DateTime.now()),
-                    style: AppTextStyles.bodySmall.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  if (pending > 0 || phase == SyncPhase.offline) ...[
-                    const SizedBox(width: AppSpacing.sm),
-                    _SyncChip(
-                      pending: pending,
-                      offline: phase == SyncPhase.offline,
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(height: AppSpacing.xs),
               Text(
-                firstName.isEmpty ? _greeting() : '${_greeting()}, $firstName',
-                style: AppTextStyles.titleLarge.copyWith(letterSpacing: -0.8),
+                firstName.isEmpty ? 'Hi' : 'Hi, $firstName',
+                style: AppTextStyles.titleSmall,
                 overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                sync ?? DateFormat('EEEE d MMM').format(DateTime.now()),
+                style: AppTextStyles.bodySmall,
               ),
             ],
           ),
         ),
-        GestureDetector(
-          onTap: () => context.push('/profile'),
-          child: SplitsaAvatar(
-            name: firstName.isEmpty ? '?' : firstName,
-            tone: toneFor(me),
-            size: 44,
+        Tooltip(
+          message: 'Add from bank messages',
+          child: GestureDetector(
+            onTap: () => context.push('/messages'),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: AppColors.card,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.cardBorder, width: 1.3),
+              ),
+              child: Icon(
+                Icons.sms_outlined,
+                size: 20,
+                color: AppColors.textPrimary,
+              ),
+            ),
           ),
         ),
       ],
@@ -161,170 +178,48 @@ class _Header extends ConsumerWidget {
   }
 }
 
-String _greeting() {
-  final h = DateTime.now().hour;
-  if (h < 5) return 'Up late';
-  if (h < 12) return 'Good morning';
-  if (h < 17) return 'Good afternoon';
-  if (h < 22) return 'Good evening';
-  return 'Good night';
-}
+// ── This month ────────────────────────────────────────────────────────────
 
-class _SyncChip extends StatelessWidget {
-  const _SyncChip({required this.pending, required this.offline});
-  final int pending;
-  final bool offline;
-
-  @override
-  Widget build(BuildContext context) {
-    final label = offline
-        ? (pending > 0 ? 'Offline · $pending to sync' : 'Offline')
-        : '$pending syncing';
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: AppColors.textPrimary.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(100),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            offline ? Icons.cloud_off : Icons.sync,
-            size: 11,
-            color: AppColors.textSecondary,
-          ),
-          const SizedBox(width: 4),
-          Text(label, style: AppTextStyles.labelSmall),
-        ],
-      ),
-    );
-  }
-}
-
-// ── 2. Hero card — monthly budget ─────────────────────────────────────────
-
-class _BudgetHeroCard extends ConsumerWidget {
-  const _BudgetHeroCard();
+class _MonthCards extends ConsumerWidget {
+  const _MonthCards();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final snap = ref.watch(budgetSnapshotProvider);
-    final debts = ref.watch(myDebtsProvider);
-    final profiles = ref.watch(profilesByIdProvider).valueOrNull ?? const {};
-    final me = ref.watch(currentUserIdProvider);
-    final month = DateFormat('MMMM').format(DateTime.now()).toUpperCase();
+    if (snap == null) return const SizedBox(height: 210);
+    final now = DateTime.now();
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: AppColors.cardShadow,
-        borderRadius: BorderRadius.circular(28),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('$month BUDGET', style: AppTextStyles.labelCaps),
-              GestureDetector(
-                onTap: () => EditBudgetSheet.show(context),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.textPrimary.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Text(
-                    snap?.budgetPaise == null
-                        ? 'Set budget'
-                        : formatPaise(snap!.budgetPaise!),
-                    style: AppTextStyles.labelCaps.copyWith(
-                      color: AppColors.textSecondary,
-                      letterSpacing: 0,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          if (snap == null)
-            const SizedBox(height: 60)
-          else if (snap.budgetPaise == null)
-            _NoBudget(spentPaise: snap.spentPaise)
-          else
-            _BudgetNumbers(snap: snap),
-          if (snap != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            _SalaryLine(snap: snap),
-          ],
-          const SizedBox(height: AppSpacing.lg),
-          Divider(
-            color: AppColors.textPrimary.withValues(alpha: 0.06),
-            height: 1,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          _OweRow(debts: debts, profiles: profiles, me: me),
-          const SizedBox(height: AppSpacing.lg),
-          _RemindButton(debts: debts, profiles: profiles),
-        ],
-      ),
-    );
-  }
-}
-
-/// "Salary ₹65,000 · ₹21,400 unspent" — or a nudge to add it.
-class _SalaryLine extends ConsumerWidget {
-  const _SalaryLine({required this.snap});
-  final BudgetSnapshot snap;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final salary = ref.watch(salaryProvider);
-    final unspent = salary == null
-        ? null
-        : salary - snap.spentPaise - snap.savedInPotsPaise;
-    return GestureDetector(
-      onTap: () => EditSalarySheet.show(context),
-      behavior: HitTestBehavior.opaque,
+    return IntrinsicHeight(
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(Icons.work_outline, size: 16, color: AppColors.marigold),
-          const SizedBox(width: AppSpacing.sm),
           Expanded(
-            child: salary == null
-                ? Text(
-                    'Add your salary to see what you\'ll save this month',
-                    style: AppTextStyles.bodySmall,
-                  )
-                : RichText(
-                    text: TextSpan(
-                      text: 'Salary ${formatPaise(salary)} · ',
-                      style: AppTextStyles.bodySmall,
-                      children: [
-                        TextSpan(
-                          text: unspent! >= 0
-                              ? '${formatPaise(unspent)} unspent'
-                              : '${formatPaise(-unspent)} over salary',
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: unspent >= 0
-                                ? AppColors.jade
-                                : AppColors.rust,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
+            child: _Card(
+              onTap: () => context.go('/insights'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${DateFormat('MMMM').format(now)} so far',
+                    style: AppTextStyles.bodySemibold,
                   ),
+                  const SizedBox(height: 10),
+                  SpendDots(byDay: snap.spentByDay, today: now),
+                  const SizedBox(height: 8),
+                  Text('Big dot, big spend', style: AppTextStyles.bodySmall),
+                ],
+              ),
+            ),
           ),
-          Icon(Icons.chevron_right, size: 18, color: AppColors.textTertiary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _Card(
+              onTap: () => EditBudgetSheet.show(context),
+              child: snap.budgetPaise == null
+                  ? _NoBudget(spentPaise: snap.spentPaise)
+                  : _BudgetLeft(snap: snap),
+            ),
+          ),
         ],
       ),
     );
@@ -336,592 +231,470 @@ class _NoBudget extends StatelessWidget {
   final int spentPaise;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        MoneyText(
-          valueInPaise: spentPaise,
-          color: AppColors.textPrimary,
-          heroSize: 44,
-          showDecimals: false,
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          'spent this month · set a budget to see what\'s left',
-          style: AppTextStyles.bodySmall.copyWith(
-            color: AppColors.textSecondary,
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text('Spent', style: AppTextStyles.bodySemibold),
+      const SizedBox(height: 10),
+      _Amount(spentPaise),
+      const SizedBox(height: 4),
+      Text('Set a budget to see what’s left.', style: AppTextStyles.bodySmall),
+      const Spacer(),
+      const SizedBox(height: 10),
+      const _Pill('Set budget', solid: true),
+    ],
+  );
 }
 
-class _BudgetNumbers extends StatelessWidget {
-  const _BudgetNumbers({required this.snap});
+class _BudgetLeft extends StatelessWidget {
+  const _BudgetLeft({required this.snap});
   final BudgetSnapshot snap;
 
   @override
   Widget build(BuildContext context) {
-    final spendable = snap.spendablePaise!;
-    final over = spendable < 0;
-    final pct = (snap.allocatedFraction * 100).round();
+    final left = snap.spendablePaise!;
+    final over = left < 0;
+    final days = '${snap.daysLeft} day${snap.daysLeft == 1 ? '' : 's'}';
+    // Whole rupees: nobody plans a day to the paisa.
+    final perDay = over ? 0 : left ~/ snap.daysLeft ~/ 100 * 100;
 
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Breathing(
-          depth: 0.03,
-          period: const Duration(seconds: 5),
-          child: ProgressRing(
-            progress: pct.toDouble(),
-            size: 116,
-            color: over ? AppColors.rust : AppColors.jade,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '$pct%',
-                  style: AppTextStyles.titleSmall.copyWith(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                Text('used', style: AppTextStyles.labelSmall),
-              ],
-            ),
-          ),
+        Text(
+          over ? 'Over budget' : 'Left to spend',
+          style: AppTextStyles.bodySemibold,
         ),
-        const SizedBox(width: AppSpacing.lg),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                over ? 'Over budget by' : 'Left this month',
-                style: AppTextStyles.bodySmall.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 2),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: MoneyText(
-                  valueInPaise: spendable.abs(),
-                  color: over ? AppColors.rust : AppColors.textPrimary,
-                  heroSize: 36,
-                  showDecimals: false,
-                ),
-              ),
-              const SizedBox(height: 4),
-              RichText(
-                text: TextSpan(
-                  text: 'of ${formatPaise(snap.budgetPaise!)} · ',
-                  style: AppTextStyles.bodySmall,
-                  children: [
-                    TextSpan(
-                      text: '${formatPaise(snap.savedInPotsPaise)} saved',
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.jade,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Text(
-                '${snap.daysLeft} day${snap.daysLeft == 1 ? '' : 's'} to go',
-                style: AppTextStyles.bodySmall,
-              ),
-            ],
-          ),
+        const SizedBox(height: 10),
+        _Amount(left.abs(), color: over ? AppColors.rust : null),
+        const SizedBox(height: 2),
+        Text(
+          'of ${formatPaise(snap.budgetPaise!)}',
+          style: AppTextStyles.bodySmall,
         ),
-      ],
-    );
-  }
-}
-
-class _OweRow extends StatelessWidget {
-  const _OweRow({
-    required this.debts,
-    required this.profiles,
-    required this.me,
-  });
-  final MyDebts? debts;
-  final Map<String, dynamic> profiles;
-  final String? me;
-
-  @override
-  Widget build(BuildContext context) {
-    final d = debts;
-    final creditors =
-        d?.iOwe.map((t) => t.$2.payeeId).toSet().toList() ?? const [];
-    final debtors =
-        d?.owedToMe.map((t) => t.$2.payerId).toSet().toList() ?? const [];
-    String name(String id) => profiles[id]?.displayName as String? ?? 'Someone';
-
-    final oweLabel = creditors.isEmpty
-        ? 'nobody — nice'
-        : 'to ${name(creditors.first).split(' ').first}'
-              '${creditors.length > 1 ? ' +${creditors.length - 1}' : ''}';
-
-    return Row(
-      children: [
-        Expanded(
-          child: _TintBox(
-            label: 'YOU OWE',
-            amount: d?.totalIOwe ?? 0,
-            color: AppColors.rust,
-            tint: AppColors.rustTint,
-            border: AppColors.rustBorder,
-            footer: Text(
-              oweLabel,
-              style: AppTextStyles.bodySmall,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: _TintBox(
-            label: 'OWED TO YOU',
-            amount: d?.totalOwedToMe ?? 0,
-            color: AppColors.marigold,
-            tint: AppColors.marigoldTint,
-            border: AppColors.marigoldBorder,
-            footer: debtors.isEmpty
-                ? Text('all square', style: AppTextStyles.bodySmall)
-                : Row(
-                    children: [
-                      AvatarStack(
-                        names: [for (final id in debtors) name(id)],
-                        tones: [for (final id in debtors) toneFor(id)],
-                        size: 16,
-                      ),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          '${debtors.length} friend${debtors.length == 1 ? '' : 's'}',
-                          style: AppTextStyles.bodySmall.copyWith(fontSize: 11),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _TintBox extends StatelessWidget {
-  const _TintBox({
-    required this.label,
-    required this.amount,
-    required this.color,
-    required this.tint,
-    required this.border,
-    required this.footer,
-  });
-  final String label;
-  final int amount;
-  final Color color;
-  final Color tint;
-  final Color border;
-  final Widget footer;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
-      ),
-      decoration: BoxDecoration(
-        color: tint,
-        border: Border.all(color: border),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: AppTextStyles.labelCaps),
-          const SizedBox(height: 4),
+        if (snap.savedInPotsPaise > 0)
           Text(
-            formatPaise(amount),
-            style: AppTextStyles.titleLarge.copyWith(
-              color: color,
-              fontSize: 20,
+            '${formatPaise(snap.savedInPotsPaise)} saved in pots',
+            style: AppTextStyles.bodySmall,
+          ),
+        const Spacer(),
+        const SizedBox(height: 10),
+        MoneyBar(
+          fraction: snap.allocatedFraction,
+          height: 12,
+          color: over ? AppColors.rust : null,
+        ),
+        const SizedBox(height: 8),
+        if (over)
+          Text('$days to go', style: AppTextStyles.bodySemibold)
+        else ...[
+          Text(
+            '${formatPaise(perDay)} a day',
+            style: AppTextStyles.bodySemibold,
+          ),
+          Text('for the next $days', style: AppTextStyles.bodySmall),
+        ],
+      ],
+    );
+  }
+}
+
+// ── Who owes who ──────────────────────────────────────────────────────────
+
+class _DebtCards extends ConsumerWidget {
+  const _DebtCards();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final debts = ref.watch(myDebtsProvider);
+    if (debts == null) return const SizedBox(height: 150);
+    final me = ref.watch(currentUserIdProvider);
+    final profiles =
+        ref.watch(profilesByIdProvider).valueOrNull ??
+        const <String, ProfilesTableData>{};
+    final roomNames = {
+      for (final r in ref.watch(roomSummariesProvider) ?? const <RoomSummary>[])
+        r.room.id: r.room.name,
+    };
+    String first(String id) => nameFor(id, me, profiles).split(' ').first;
+    String where(Iterable<String> roomIds) {
+      final ids = roomIds.toSet();
+      return ids.length == 1
+          ? roomNames[ids.first] ?? ''
+          : '${ids.length} rooms';
+    }
+
+    final payers = debts.owedToMe.map((d) => d.$2.payerId).toSet();
+    final payees = debts.iOwe.map((d) => d.$2.payeeId).toSet();
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _DebtCard(
+              title: 'You get',
+              paise: debts.totalOwedToMe,
+              sunny: payers.isNotEmpty,
+              who: payers.isEmpty
+                  ? 'Nobody owes you'
+                  : payers.length == 1
+                  ? 'from ${first(payers.first)}'
+                  : 'from ${payers.length} people',
+              where: payers.isEmpty
+                  ? null
+                  : where(debts.owedToMe.map((d) => d.$1)),
+              action: 'See who',
+              onTap: payers.isEmpty
+                  ? null
+                  : () => showAppSheet(context, (_) => const _WhoOwesMeSheet()),
             ),
           ),
-          const SizedBox(height: 2),
-          footer,
+          const SizedBox(width: 10),
+          Expanded(
+            child: _DebtCard(
+              title: 'You owe',
+              paise: debts.totalIOwe,
+              who: payees.isEmpty
+                  ? 'You’re all paid up'
+                  : payees.length == 1
+                  ? 'to ${first(payees.first)}'
+                  : 'to ${payees.length} people',
+              where: payees.isEmpty ? null : where(debts.iOwe.map((d) => d.$1)),
+              action: payees.length == 1 ? 'Pay ${first(payees.first)}' : 'Pay',
+              solidAction: true,
+              // One room: straight to paying. Several: pick the room first.
+              onTap: payees.isEmpty
+                  ? null
+                  : () {
+                      final ids = debts.iOwe.map((d) => d.$1).toSet();
+                      if (ids.length == 1) {
+                        SettleListSheet.show(context, roomId: ids.first);
+                      } else {
+                        context.go('/rooms');
+                      }
+                    },
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// "Remind to pay". Push delivery (FCM/Web Push) needs project credentials
-/// that aren't configured yet, so this copies a ready-to-send reminder for
-/// the group chat instead of pretending a notification went out.
-class _RemindButton extends ConsumerWidget {
-  const _RemindButton({required this.debts, required this.profiles});
-  final MyDebts? debts;
-  final Map<String, dynamic> profiles;
+class _DebtCard extends StatelessWidget {
+  const _DebtCard({
+    required this.title,
+    required this.paise,
+    required this.who,
+    required this.where,
+    required this.action,
+    required this.onTap,
+    this.sunny = false,
+    this.solidAction = false,
+  });
+  final String title;
+  final int paise;
+  final String who;
+  final String? where;
+  final String action;
+  final VoidCallback? onTap;
+  final bool sunny;
+  final bool solidAction;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final owed = debts?.owedToMe ?? const [];
-    final upi = ref.watch(myProfileProvider).valueOrNull?.upiId;
-
-    return SizedBox(
-      width: double.infinity,
-      child: FilledButton.icon(
-        onPressed: owed.isEmpty
-            ? null
-            : () async {
-                final lines = <String>[
-                  for (final (_, t) in owed)
-                    '• ${(profiles[t.payerId]?.displayName as String?) ?? 'Someone'}: ${formatPaise(t.amountPaise)}',
-                ];
-                final text = [
-                  'Quick nudge from Splitsa 🙏',
-                  ...lines,
-                  if (upi != null) 'UPI: $upi',
-                ].join('\n');
-                await Clipboard.setData(ClipboardData(text: text));
-                if (context.mounted) {
-                  showToast(
-                    context,
-                    'Reminder copied — paste it in your group chat 🔔',
-                  );
-                }
-              },
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.btn,
-          foregroundColor: AppColors.onBtn,
-          disabledBackgroundColor: AppColors.textPrimary.withValues(
-            alpha: 0.08,
-          ),
-          disabledForegroundColor: AppColors.textSecondary,
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(100),
-          ),
-        ),
-        icon: Icon(
-          owed.isEmpty ? Icons.check : Icons.notifications_none,
-          size: 18,
-        ),
-        label: Text(
-          owed.isEmpty ? 'All square 🎉' : 'Nudge them kindly',
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-        ),
+  Widget build(BuildContext context) {
+    final ink = sunny ? AppColors.ink : AppColors.textPrimary;
+    final small = AppTextStyles.bodySmall.copyWith(
+      color: sunny ? AppColors.ink : null,
+    );
+    return _Card(
+      color: sunny ? AppColors.sun : null,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: AppTextStyles.bodySemibold.copyWith(color: ink)),
+          const SizedBox(height: 4),
+          _Amount(paise, color: ink),
+          const SizedBox(height: 4),
+          Text(who, style: small, overflow: TextOverflow.ellipsis),
+          if (where != null)
+            Text(where!, style: small, overflow: TextOverflow.ellipsis),
+          if (onTap != null) ...[
+            const Spacer(),
+            const SizedBox(height: 10),
+            _Pill(action, solid: solidAction),
+          ],
+        ],
       ),
     );
   }
 }
 
-// ── 3. Your Rooms ─────────────────────────────────────────────────────────
-
-class _RoomsStrip extends ConsumerWidget {
-  const _RoomsStrip();
+/// Who owes me what, with a reminder to paste into the group chat. Push
+/// notifications aren't set up yet, so this copies text instead of pretending
+/// something was sent.
+class _WhoOwesMeSheet extends ConsumerWidget {
+  const _WhoOwesMeSheet();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final rooms = ref.watch(roomSummariesProvider);
+    final owed = [...?ref.watch(myDebtsProvider)?.owedToMe]
+      ..sort((a, b) => b.$2.amountPaise.compareTo(a.$2.amountPaise));
+    final profiles =
+        ref.watch(profilesByIdProvider).valueOrNull ??
+        const <String, ProfilesTableData>{};
+    final upi = ref.watch(myProfileProvider).valueOrNull?.upiId;
+    String name(String id) => profiles[id]?.displayName ?? 'Someone';
+    final most = owed.isEmpty ? 1 : owed.first.$2.amountPaise;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        GestureDetector(
-          onTap: () => context.go('/rooms'),
-          behavior: HitTestBehavior.opaque,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Your Rooms', style: AppTextStyles.titleMedium),
-              Icon(
-                Icons.chevron_right,
-                size: 20,
-                color: AppColors.textSecondary,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        if (rooms == null)
-          const SizedBox(height: 164)
-        else if (rooms.isEmpty)
-          EmptyState(
-            icon: Icons.group_add_outlined,
-            title: 'No rooms yet',
-            body:
-                'Make one for your flat or trip, or join with a code from a friend.',
-            actionLabel: 'Create or join a room',
-            onAction: () => RoomInviteSheet.showCreateOrJoin(context),
-          )
-        else
-          SizedBox(
-            height: 164,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              itemCount: rooms.length,
-              separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.md),
-              itemBuilder: (ctx, i) {
-                final r = rooms[i];
-                return _RoomCard(
-                  name: r.room.name,
-                  sub:
-                      '${r.memberIds.length} member${r.memberIds.length == 1 ? '' : 's'}',
-                  balancePaise: r.myNetPaise,
-                  icon: roomIcon(r.room.icon),
-                  onTap: () => context.go('/rooms/${r.room.id}'),
-                );
-              },
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _RoomCard extends StatelessWidget {
-  const _RoomCard({
-    required this.name,
-    required this.sub,
-    required this.balancePaise,
-    required this.icon,
-    required this.onTap,
-  });
-  final String name;
-  final String sub;
-  final int balancePaise;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = balancePaise > 0
-        ? AppColors.marigold
-        : (balancePaise < 0 ? AppColors.rust : AppColors.textSecondary);
-    final label = balancePaise == 0
-        ? 'Settled'
-        : '${balancePaise > 0 ? '+' : '−'}${formatPaise(balancePaise.abs())}';
-
-    return PressSpring(
-      onTap: onTap,
-      child: Container(
-        width: 160,
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          border: Border.all(color: AppColors.cardBorder),
-          boxShadow: AppColors.cardShadow,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            IconBadge(icon: icon, tone: AppColors.textSecondary, size: 38),
-            const Spacer(),
-            Text(
-              name,
-              style: AppTextStyles.bodyLarge.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            Text(sub, style: AppTextStyles.bodySmall),
-            const SizedBox(height: AppSpacing.md),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.textPrimary.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(100),
-              ),
-              child: Text(
-                label,
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+    return DarkSheet(
+      title: 'Who owes you',
+      child: Column(
+        children: [
+          for (final (roomId, t) in owed)
+            Semantics(
+              button: true,
+              child: InkWell(
+                onTap: () {
+                  final router = GoRouter.of(context);
+                  Navigator.of(context).pop();
+                  router.go('/rooms/$roomId');
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: PersonBar(
+                    name: name(t.payerId),
+                    id: t.payerId,
+                    paise: t.amountPaise,
+                    fraction: t.amountPaise / most,
+                    sunny: true,
+                  ),
                 ),
               ),
             ),
-          ],
-        ),
+          const SizedBox(height: AppSpacing.lg),
+          PillButton(
+            label: 'Copy a reminder',
+            icon: Icons.copy,
+            onPressed: () async {
+              final text = [
+                'Hi! A small reminder from Splitsa:',
+                for (final (_, t) in owed)
+                  '${name(t.payerId)}: ${formatPaise(t.amountPaise)}',
+                if (upi != null) 'UPI: $upi',
+              ].join('\n');
+              await Clipboard.setData(ClipboardData(text: text));
+              if (context.mounted) {
+                Navigator.of(context).pop();
+                showToast(context, 'Copied. Paste it in your group chat.');
+              }
+            },
+          ),
+        ],
       ),
     );
   }
 }
 
-// ── 3a. Spending summary (PRODUCT_LOGIC.md §4) ────────────────────────────
+// ── Savings tip — only when there is a real one ───────────────────────────
 
-class _SpendingSummaryCard extends ConsumerStatefulWidget {
-  const _SpendingSummaryCard();
-
-  @override
-  ConsumerState<_SpendingSummaryCard> createState() =>
-      _SpendingSummaryCardState();
-}
-
-class _SpendingSummaryCardState extends ConsumerState<_SpendingSummaryCard> {
-  bool _dismissed = false;
+class _SavingsTip extends ConsumerWidget {
+  const _SavingsTip();
 
   @override
-  Widget build(BuildContext context) {
-    final data = ref.watch(insightsProvider).valueOrNull;
-    if (_dismissed || data == null || data.thisWeekPaise == 0) {
-      return const SizedBox.shrink();
-    }
-    final diff = data.thisWeekPaise - data.lastWeekPaise;
-    final top = data.summary.topCategory;
-    final comparison = data.lastWeekPaise == 0
-        ? 'Top spend: ${categoryLabel(top)}'
-        : '${formatPaise(diff.abs())} ${diff >= 0 ? 'more' : 'less'} than last week · top: ${categoryLabel(top)}';
-
+  Widget build(BuildContext context, WidgetRef ref) {
+    final nudge = ref.watch(insightsProvider).valueOrNull?.nudge;
+    if (nudge == null) return const SizedBox.shrink();
+    final pot = ref.watch(nudgeTargetPotProvider)?.name ?? 'savings';
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: _TeaserCard(
-        title: 'This week · ${formatPaise(data.thisWeekPaise)} logged',
-        subtitle: comparison,
-        icon: Icons.receipt_long,
-        iconColor: AppColors.textSecondary,
-        onTap: () => context.go('/insights'),
-        trailing: GestureDetector(
-          onTap: () => setState(() => _dismissed = true),
-          child: Icon(Icons.close, size: 18, color: AppColors.textTertiary),
-        ),
-      ),
-    );
-  }
-}
-
-// ── 4. This week's insights ───────────────────────────────────────────────
-
-class _InsightsTeaser extends ConsumerWidget {
-  const _InsightsTeaser();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final data = ref.watch(insightsProvider).valueOrNull;
-    String subtitle = 'Log a few spends to see your patterns';
-    if (data != null) {
-      final wow = data.weekOverWeek;
-      final trend = wow == null
-          ? null
-          : 'Spending ${wow <= 0 ? 'down' : 'up'} ${(wow.abs() * 100).round()}%';
-      final persona = data.persona == SpendPersona.coldStart
-          ? null
-          : "you're a ${personaLabel(data.persona).replaceAll(RegExp(r' \S+$'), '')}";
-      subtitle = [trend, persona].whereType<String>().join(' · ');
-      if (subtitle.isEmpty) {
-        subtitle = 'Keep logging — patterns show up after a week or two';
-      }
-    }
-    return _TeaserCard(
-      title: "This week's insights",
-      subtitle: subtitle,
-      icon: Icons.bar_chart,
-      iconColor: AppColors.textSecondary,
-      onTap: () => context.go('/insights'),
-    );
-  }
-}
-
-// ── 5. Potli Pick ─────────────────────────────────────────────────────────
-
-class _PotliPickCard extends ConsumerWidget {
-  const _PotliPickCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final data = ref.watch(insightsProvider).valueOrNull;
-    final target = ref.watch(nudgeTargetPotProvider);
-    final nudge = data?.nudge;
-
-    if (nudge == null) {
-      return _TeaserCard(
-        title: 'Potli Pick',
-        subtitle:
-            'Keep logging — your first savings pick lands after a full week.',
-        icon: Icons.auto_awesome,
-        iconColor: AppColors.jade,
-        onTap: () => context.go('/insights'),
-      );
-    }
-    final where = target?.name ?? 'savings';
-    return _TeaserCard(
-      title: 'Move ${formatPaise(nudge.recommendedAmountPaise)} to $where?',
-      subtitle: nudge.headline,
-      icon: Icons.auto_awesome,
-      iconColor: AppColors.jade,
-      onTap: () => NudgeSheet.show(context, nudge),
-    );
-  }
-}
-
-class _TeaserCard extends StatelessWidget {
-  const _TeaserCard({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.iconColor,
-    required this.onTap,
-    this.trailing,
-  });
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final Color iconColor;
-  final VoidCallback onTap;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    return PressSpring(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          border: Border.all(color: AppColors.cardBorder),
-          boxShadow: AppColors.cardShadow,
-          borderRadius: BorderRadius.circular(24),
-        ),
+      padding: const EdgeInsets.only(top: 10),
+      child: _Card(
+        onTap: () => NudgeSheet.show(context, nudge),
         child: Row(
           children: [
-            IconBadge(icon: icon, tone: iconColor, size: 38),
+            const IconBadge(icon: Icons.savings_outlined, sunny: true),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    title,
-                    style: AppTextStyles.bodyLarge.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    'Move ${formatPaise(nudge.recommendedAmountPaise)} to $pot?',
+                    style: AppTextStyles.bodySemibold,
                   ),
-                  Text(subtitle, style: AppTextStyles.bodySmall),
+                  Text(nudge.headline, style: AppTextStyles.bodySmall),
                 ],
               ),
             ),
-            trailing ??
-                Icon(
-                  Icons.chevron_right,
-                  size: 20,
-                  color: AppColors.textSecondary.withValues(alpha: 0.5),
-                ),
+            Icon(Icons.chevron_right, color: AppColors.textPrimary),
           ],
         ),
       ),
     );
   }
+}
+
+// ── Latest ────────────────────────────────────────────────────────────────
+
+class _Latest extends ConsumerWidget {
+  const _Latest();
+
+  static const _shown = 4;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final spends = ref.watch(recentSpendsProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text('Latest', style: AppTextStyles.titleSmall)),
+            if (spends != null && spends.length > _shown)
+              TextButton(
+                onPressed: () => showAppSheet(
+                  context,
+                  (_) => DarkSheet(
+                    title: 'Latest',
+                    child: Column(
+                      children: [for (final s in spends) _SpendRow(spend: s)],
+                    ),
+                  ),
+                ),
+                child: Text(
+                  'See all',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        if (spends != null && spends.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'Nothing yet. Tap Potli and say “Chai 20”.',
+              style: AppTextStyles.bodyMedium,
+            ),
+          )
+        else
+          for (final s in (spends ?? const <RecentSpend>[]).take(_shown))
+            _SpendRow(spend: s),
+      ],
+    );
+  }
+}
+
+class _SpendRow extends StatelessWidget {
+  const _SpendRow({required this.spend});
+  final RecentSpend spend;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 9),
+    decoration: BoxDecoration(
+      border: Border(bottom: BorderSide(color: AppColors.hairline)),
+    ),
+    child: Row(
+      children: [
+        IconBadge(icon: categoryIcon(spend.category)),
+        const SizedBox(width: 11),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                spend.title,
+                style: AppTextStyles.bodySemibold,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                '${spend.roomName ?? 'Just you'}, ${relativeDay(spend.when)}',
+                style: AppTextStyles.bodySmall,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+        Text(formatPaise(spend.myPaise), style: AppTextStyles.bodySemibold),
+      ],
+    ),
+  );
+}
+
+// ── Small pieces ──────────────────────────────────────────────────────────
+
+class _Card extends StatelessWidget {
+  const _Card({required this.child, this.color, this.onTap});
+  final Widget child;
+  final Color? color;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final card = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      decoration: AppColors.cardDecoration(color: color),
+      child: child,
+    );
+    return onTap == null
+        ? card
+        : Semantics(
+            button: true,
+            child: PressSpring(onTap: onTap, child: card),
+          );
+  }
+}
+
+class _Amount extends StatelessWidget {
+  const _Amount(this.paise, {this.color});
+  final int paise;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: MoneyText(
+      valueInPaise: paise,
+      color: color,
+      heroSize: 27,
+      showDecimals: false,
+    ),
+  );
+}
+
+/// Looks like a button; the whole card around it is what you tap.
+class _Pill extends StatelessWidget {
+  const _Pill(this.label, {this.solid = false});
+  final String label;
+  final bool solid;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+    decoration: BoxDecoration(
+      color: solid ? AppColors.btn : Colors.white,
+      borderRadius: BorderRadius.circular(100),
+      border: Border.all(
+        color: solid ? AppColors.btn : AppColors.ink,
+        width: 1.3,
+      ),
+    ),
+    child: Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 13,
+        fontFamily: AppTextStyles.family(FontWeight.w700),
+        fontWeight: FontWeight.w700,
+        color: solid ? AppColors.onBtn : AppColors.ink,
+      ),
+    ),
+  );
 }

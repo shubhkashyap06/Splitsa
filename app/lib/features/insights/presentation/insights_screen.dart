@@ -1,11 +1,21 @@
+/// Your money — salary, where this month's money went, and week by week.
+/// Everything here is private to the user.
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/money.dart';
+import '../../../data/local/device_prefs.dart';
 import '../../../shared/widgets/icon_badge.dart';
+import '../../../shared/widgets/money_charts.dart';
+import '../../../shared/widgets/motion.dart';
+import '../../home/application/home_providers.dart';
+import '../../profile/presentation/widgets/edit_field_sheets.dart';
 import '../../recommendations/recommendation_models.dart';
 import '../application/insights_providers.dart';
 import 'widgets/nudge_sheet.dart';
@@ -15,38 +25,46 @@ class InsightsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final month = ref.watch(budgetSnapshotProvider);
     final data = ref.watch(insightsProvider).valueOrNull;
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
+        bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.xl,
-            AppSpacing.lg,
-            AppSpacing.xl,
-            120,
-          ),
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 120),
           children: [
-            Text('Insights', style: AppTextStyles.titleLarge),
-            const SizedBox(height: 4),
+            Text('Your money', style: AppTextStyles.titleLarge),
             Text(
-              'Your last four weeks, at a glance',
+              DateFormat('MMMM y').format(DateTime.now()),
               style: AppTextStyles.bodySmall,
             ),
-            const SizedBox(height: AppSpacing.xxl),
-            if (data == null)
-              const SizedBox(height: 200)
-            else ...[
-              _PersonaCard(data: data),
-              if (data.nudge != null) ...[
-                const SizedBox(height: AppSpacing.md),
-                _NudgeRow(nudge: data.nudge!),
-              ],
-              const SizedBox(height: AppSpacing.xxl),
-              _WeeklyTrend(data: data),
-              const SizedBox(height: AppSpacing.xxl),
-              _Categories(totals: data.features.categoryTotalsPaise),
+            const SizedBox(height: AppSpacing.lg),
+            if (month != null) ...[
+              _SalaryCard(month: month),
+              const SizedBox(height: AppSpacing.xl),
+              Text('Where it went', style: AppTextStyles.titleSmall),
+              const SizedBox(height: 10),
+              _Categories(totals: month.spentByCategory),
+              const SizedBox(height: AppSpacing.md),
+              Text('Week by week', style: AppTextStyles.titleSmall),
+              const SizedBox(height: 10),
+              _Weeks(byDay: month.spentByDay),
+            ],
+            if (data?.nudge case final nudge?) ...[
+              const SizedBox(height: AppSpacing.xl),
+              _NudgeRow(nudge: nudge),
+            ],
+            if (data != null) ...[
+              const SizedBox(height: AppSpacing.xl),
+              Text('Your pattern', style: AppTextStyles.titleSmall),
+              const SizedBox(height: 4),
+              Text(
+                '${personaLabel(data.persona)}. '
+                '${personaExplainer(data.persona, data.features)}',
+                style: AppTextStyles.bodyMedium.copyWith(height: 1.45),
+              ),
             ],
           ],
         ),
@@ -55,277 +73,112 @@ class InsightsScreen extends ConsumerWidget {
   }
 }
 
-class _PersonaCard extends StatelessWidget {
-  const _PersonaCard({required this.data});
-  final InsightsData data;
-
-  IconData get _icon => switch (data.persona) {
-    SpendPersona.weekendSpender => Icons.celebration,
-    SpendPersona.bulkBuyer => Icons.shopping_cart,
-    SpendPersona.consistent => Icons.timeline,
-    SpendPersona.highFixedCost => Icons.home,
-    SpendPersona.coldStart => Icons.spa_outlined,
-  };
+class _SalaryCard extends ConsumerWidget {
+  const _SalaryCard({required this.month});
+  final BudgetSnapshot month;
 
   @override
-  Widget build(BuildContext context) {
-    return _Shimmer(
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          border: Border.all(color: AppColors.cardBorder),
-          boxShadow: AppColors.cardShadow,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                IconBadge(icon: _icon, tone: AppColors.marigold, size: 46),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'YOUR PERSONA',
-                        style: AppTextStyles.labelCaps.copyWith(fontSize: 10),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        personaLabel(data.persona),
-                        style: AppTextStyles.titleSmall,
-                      ),
-                    ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final salary = ref.watch(salaryProvider);
+    final used = month.spentPaise + month.savedInPotsPaise;
+    final left = (salary ?? 0) - used;
+
+    return Semantics(
+      button: true,
+      child: PressSpring(
+        onTap: () => EditSalarySheet.show(context),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: AppColors.cardDecoration(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      salary == null
+                          ? 'Spent this month'
+                          : left < 0
+                          ? 'Over your salary by'
+                          : 'Salary left',
+                      style: AppTextStyles.bodySemibold,
+                    ),
                   ),
+                  Icon(
+                    Icons.lock_outline,
+                    size: 15,
+                    color: AppColors.textSecondary,
+                  ),
+                  const SizedBox(width: 4),
+                  Text('Only you see this', style: AppTextStyles.bodySmall),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                formatPaise(salary == null ? month.spentPaise : left.abs()),
+                style: AppTextStyles.moneyHero(
+                  color: salary != null && left < 0 ? AppColors.rust : null,
+                ).copyWith(fontSize: 36),
+              ),
+              const SizedBox(height: 10),
+              if (salary == null)
+                Text(
+                  'Add your salary to see what’s left of it.',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    decoration: TextDecoration.underline,
+                  ),
+                )
+              else ...[
+                _SalaryBar(used: salary == 0 ? 1 : used / salary),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        month.savedInPotsPaise > 0
+                            ? 'Spent ${formatPaise(month.spentPaise)}, '
+                                  'saved ${formatPaise(month.savedInPotsPaise)}'
+                            : 'Spent ${formatPaise(month.spentPaise)}',
+                        style: AppTextStyles.bodySmall,
+                      ),
+                    ),
+                    Text(
+                      'Salary ${formatPaise(salary)}',
+                      style: AppTextStyles.bodySmall,
+                    ),
+                  ],
                 ),
               ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              personaExplainer(data.persona, data.features),
-              style: AppTextStyles.bodyMedium.copyWith(height: 1.5),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A single soft light sweep across the card on first build.
-class _Shimmer extends StatelessWidget {
-  const _Shimmer({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: -1, end: 2),
-      duration: const Duration(milliseconds: 1400),
-      curve: Curves.easeInOut,
-      builder: (ctx, t, c) => ShaderMask(
-        blendMode: BlendMode.srcATop,
-        shaderCallback: (rect) => LinearGradient(
-          begin: Alignment(t - 1, -0.3),
-          end: Alignment(t, 0.3),
-          colors: [
-            Colors.transparent,
-            AppColors.textPrimary.withValues(alpha: 0.06),
-            Colors.transparent,
-          ],
-        ).createShader(rect),
-        child: c,
-      ),
-      child: child,
-    );
-  }
-}
-
-class _NudgeRow extends StatelessWidget {
-  const _NudgeRow({required this.nudge});
-  final SavingsNudge nudge;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => NudgeSheet.show(context, nudge),
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          border: Border.all(color: AppColors.cardBorder),
-          boxShadow: AppColors.cardShadow,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Row(
-          children: [
-            IconBadge(icon: Icons.auto_awesome, tone: AppColors.jade, size: 38),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Potli Pick · ${formatPaise(nudge.recommendedAmountPaise)}',
-                    style: AppTextStyles.bodySemibold,
-                  ),
-                  Text(nudge.headline, style: AppTextStyles.bodySmall),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right, color: AppColors.textSecondary),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _WeeklyTrend extends StatelessWidget {
-  const _WeeklyTrend({required this.data});
-  final InsightsData data;
-
-  @override
-  Widget build(BuildContext context) {
-    final weeks = data.weeklyTrendOldestFirst;
-    final maxSpend = weeks.fold<int>(0, (m, v) => v > m ? v : m);
-    final wow = data.weekOverWeek;
-    const labels = ['3w ago', '2w ago', 'Last wk', 'This wk'];
-
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: AppColors.cardShadow,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'SPENT THIS WEEK',
-                    style: AppTextStyles.labelCaps.copyWith(fontSize: 10),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    formatPaise(data.thisWeekPaise),
-                    style: TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-              if (wow != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.textPrimary.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(100),
-                  ),
-                  child: Text(
-                    '${wow <= 0 ? '↓' : '↑'} ${(wow.abs() * 100).round()}% vs last',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
             ],
           ),
-          const SizedBox(height: AppSpacing.xxl),
-          if (maxSpend == 0)
-            SizedBox(
-              height: 120,
-              child: Center(
-                child: Text(
-                  'No spends logged yet — they\'ll chart here.',
-                  style: AppTextStyles.bodySmall,
-                ),
-              ),
-            )
-          else
-            SizedBox(
-              height: 160,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  for (var i = 0; i < weeks.length; i++)
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Column(
-                          children: [
-                            Expanded(
-                              child: Align(
-                                alignment: Alignment.bottomCenter,
-                                // Bars grow up from the baseline on load.
-                                child: TweenAnimationBuilder<double>(
-                                  tween: Tween(
-                                    begin: 0,
-                                    end: (weeks[i] / maxSpend).clamp(0.02, 1.0),
-                                  ),
-                                  duration: Duration(
-                                    milliseconds: 600 + i * 80,
-                                  ),
-                                  curve: Curves.easeOutCubic,
-                                  builder: (ctx, h, _) => FractionallySizedBox(
-                                    heightFactor: h,
-                                    child: Container(
-                                      width: double.infinity,
-                                      decoration: BoxDecoration(
-                                        color: i == weeks.length - 1
-                                            ? AppColors.marigold
-                                            : AppColors.textPrimary.withValues(
-                                                alpha: 0.12,
-                                              ),
-                                        borderRadius: BorderRadius.circular(
-                                          100,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              i < labels.length ? labels[i] : '',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: i == weeks.length - 1
-                                    ? AppColors.marigold
-                                    : AppColors.textTertiary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-        ],
+        ),
       ),
     );
   }
+}
+
+/// Black is gone, yellow is what's left.
+class _SalaryBar extends StatelessWidget {
+  const _SalaryBar({required this.used});
+  final double used;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 22,
+    alignment: Alignment.centerLeft,
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      color: AppColors.sun,
+      borderRadius: BorderRadius.circular(5),
+      border: Border.all(color: AppColors.cardBorder, width: 1.3),
+    ),
+    child: FractionallySizedBox(
+      widthFactor: used.clamp(0.0, 1.0),
+      heightFactor: 1,
+      child: const ColoredBox(color: AppColors.ink),
+    ),
+  );
 }
 
 class _Categories extends StatelessWidget {
@@ -336,77 +189,145 @@ class _Categories extends StatelessWidget {
   Widget build(BuildContext context) {
     final entries = totals.entries.where((e) => e.value > 0).toList()
       ..sort((a, b) => b.value.compareTo(a.value));
-    final sum = entries.fold<int>(0, (s, e) => s + e.value);
-
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: AppColors.cardShadow,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Where it went', style: AppTextStyles.titleSmall),
-          const SizedBox(height: AppSpacing.lg),
-          if (entries.isEmpty)
-            const EmptyStateLine()
-          else
-            for (final e in entries.take(6))
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        IconBadge(
-                          icon: categoryIcon(e.key),
-                          tone: AppColors.textSecondary,
-                          size: 32,
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Text(
-                            categoryLabel(e.key),
-                            style: AppTextStyles.bodySemibold,
-                          ),
-                        ),
-                        Text(
-                          formatPaise(e.value),
-                          style: AppTextStyles.moneyList(
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ],
+    if (entries.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Text(
+          'Nothing spent yet this month.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return Column(
+      children: [
+        for (final e in entries)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 84,
+                  child: Text(
+                    e.key,
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: AppColors.textPrimary,
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(2),
-                      child: LinearProgressIndicator(
-                        value: sum == 0 ? 0 : e.value / sum,
-                        minHeight: 4,
-                        color: AppColors.marigold,
-                        backgroundColor: AppColors.textPrimary.withValues(
-                          alpha: 0.07,
-                        ),
-                      ),
-                    ),
-                  ],
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
-        ],
-      ),
+                Expanded(
+                  child: MoneyBar(fraction: e.value / entries.first.value),
+                ),
+                const SizedBox(width: 11),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 62),
+                  child: Text(
+                    formatPaise(e.value),
+                    textAlign: TextAlign.right,
+                    style: AppTextStyles.bodySemibold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
 
-class EmptyStateLine extends StatelessWidget {
-  const EmptyStateLine({super.key});
+/// One bar per week of the month so far; the current week is yellow.
+class _Weeks extends StatelessWidget {
+  const _Weeks({required this.byDay});
+  final Map<int, int> byDay;
+
   @override
-  Widget build(BuildContext context) => Text(
-    'Log a spend and your breakdown appears here.',
-    style: AppTextStyles.bodySmall,
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final lastDay = DateTime(now.year, now.month + 1, 0).day;
+    final weeks = [
+      for (var start = 1; start <= now.day; start += 7)
+        (
+          start: start,
+          end: start + 6 > lastDay ? lastDay : start + 6,
+          paise: [
+            for (var d = start; d < start + 7; d++) byDay[d] ?? 0,
+          ].fold(0, (int a, int b) => a + b),
+        ),
+    ];
+    final most = weeks.map((w) => w.paise).reduce((a, b) => a > b ? a : b);
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        for (final (i, w) in weeks.indexed) ...[
+          if (i > 0) const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              children: [
+                FittedBox(
+                  child: Text(
+                    formatPaise(w.paise),
+                    style: AppTextStyles.bodySemibold,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Container(
+                  height: most == 0 ? 4 : 4 + 84 * w.paise / most,
+                  decoration: BoxDecoration(
+                    color: i == weeks.length - 1
+                        ? AppColors.sun
+                        : AppColors.textPrimary,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(5),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  w.start == w.end ? '${w.start}' : '${w.start}–${w.end}',
+                  style: AppTextStyles.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _NudgeRow extends StatelessWidget {
+  const _NudgeRow({required this.nudge});
+  final SavingsNudge nudge;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: PressSpring(
+      onTap: () => NudgeSheet.show(context, nudge),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: AppColors.cardDecoration(),
+        child: Row(
+          children: [
+            const IconBadge(icon: Icons.savings_outlined, sunny: true),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'You could save ${formatPaise(nudge.recommendedAmountPaise)}',
+                    style: AppTextStyles.bodySemibold,
+                  ),
+                  Text(nudge.headline, style: AppTextStyles.bodySmall),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: AppColors.textPrimary),
+          ],
+        ),
+      ),
+    ),
   );
 }

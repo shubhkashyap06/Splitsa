@@ -5,6 +5,7 @@ library;
 
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text_styles.dart';
 
 class SplitsaAvatar extends StatelessWidget {
   const SplitsaAvatar({
@@ -24,33 +25,22 @@ class SplitsaAvatar extends StatelessWidget {
   final bool ring;
   final Color? ringColor;
 
-  String get _initials {
-    final parts = name
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((p) => p.isNotEmpty)
-        .toList();
-    if (parts.isEmpty) return '?';
-    if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    final only = parts.first;
-    return only.substring(0, only.length >= 2 ? 2 : 1).toUpperCase();
+  /// One letter: two don't fit when avatars overlap.
+  String get _initial {
+    final n = name.trim();
+    return n.isEmpty ? '?' : n.characters.first.toUpperCase();
   }
 
   @override
   Widget build(BuildContext context) {
-    final tone = this.tone ?? AppColors.textSecondary;
+    final fill = tone ?? AppColors.card;
     Widget child = Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [tone, Color.lerp(tone, Colors.black, 0.27)!],
-        ),
+        color: fill,
+        border: Border.all(color: AppColors.cardBorder, width: 1.3),
         boxShadow: ring
             ? [
                 BoxShadow(
@@ -59,7 +49,7 @@ class SplitsaAvatar extends StatelessWidget {
                   blurRadius: 0,
                 ),
                 BoxShadow(
-                  color: (ringColor ?? tone).withValues(alpha: 0.4),
+                  color: ringColor ?? AppColors.textPrimary,
                   spreadRadius: 3.5,
                   blurRadius: 0,
                 ),
@@ -68,11 +58,13 @@ class SplitsaAvatar extends StatelessWidget {
       ),
       alignment: Alignment.center,
       child: Text(
-        _initials,
+        _initial,
         style: TextStyle(
-          fontSize: size * 0.36,
-          fontWeight: FontWeight.w600,
-          color: AppColors.background,
+          fontSize: size * 0.42,
+          fontFamily: AppTextStyles.family(FontWeight.w800),
+          fontWeight: FontWeight.w800,
+          // Person colours are all light, in Day and in Night.
+          color: tone == null ? AppColors.textPrimary : AppColors.ink,
           height: 1,
         ),
       ),
@@ -117,9 +109,8 @@ class AvatarStack extends StatelessWidget {
               left: i * size * 0.55,
               child: SplitsaAvatar(
                 name: names[i],
-                tone: i < tones.length ? tones[i] : AppColors.textSecondary,
+                tone: i < tones.length ? tones[i] : null,
                 size: size,
-                ring: true,
               ),
             ),
           if (overflow > 0)
@@ -131,7 +122,7 @@ class AvatarStack extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: AppColors.card,
-                  border: Border.all(color: AppColors.background, width: 2),
+                  border: Border.all(color: AppColors.cardBorder, width: 1.3),
                 ),
                 alignment: Alignment.center,
                 child: Text(

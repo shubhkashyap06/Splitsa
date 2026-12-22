@@ -2,7 +2,6 @@
 ///   1. Email entry (no +91 chip — this is email, not phone)
 ///   2. 6-digit OTP boxes with auto-advance and "Resend in 0:30" countdown
 ///
-/// Visual pattern is identical to the reference prototype's phone OTP flow.
 /// Auth wired to Supabase email OTP via [AuthNotifier].
 library;
 
@@ -16,7 +15,10 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_durations.dart';
+import '../../../shared/widgets/potli_face.dart';
+import '../../../shared/widgets/sheets.dart';
 import '../../auth/application/auth_provider.dart';
+import 'onboarding_carousel_screen.dart';
 
 class EmailOtpScreen extends ConsumerStatefulWidget {
   const EmailOtpScreen({super.key, required this.email});
@@ -152,46 +154,33 @@ class _EmailOtpScreenState extends ConsumerState<EmailOtpScreen> {
   Widget build(BuildContext context) {
     final isLoading = ref.watch(authNotifierProvider).isLoading;
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xl),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // White clock and battery on the black header.
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: AppSpacing.xl),
-
-              // Back button
-              GestureDetector(
-                onTap: _otpSent
+              _Header(
+                onBack: _otpSent
                     ? () => setState(() {
                         _otpSent = false;
                         _resendTimer?.cancel();
                       })
-                    : () => context.pop(),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.card,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusSmall),
-                    border: Border.all(color: AppColors.cardBorder),
-                    boxShadow: AppColors.cardShadow,
-                  ),
-                  child: Icon(
-                    Icons.arrow_back_ios_new,
-                    color: AppColors.textPrimary,
-                    size: 16,
-                  ),
-                ),
+                    : () => context.canPop()
+                          ? context.pop()
+                          : context.go('/onboarding'),
               ),
-
-              const SizedBox(height: AppSpacing.xxxl),
-
-              AnimatedSwitcher(
-                duration: AppDurations.normal,
-                child: _otpSent ? _otpView(isLoading) : _emailView(isLoading),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+                child: AnimatedSwitcher(
+                  duration: AppDurations.normal,
+                  child: _otpSent ? _otpView(isLoading) : _emailView(isLoading),
+                ),
               ),
             ],
           ),
@@ -205,10 +194,10 @@ class _EmailOtpScreenState extends ConsumerState<EmailOtpScreen> {
       key: const ValueKey('email'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('What\'s your email?', style: AppTextStyles.titleMedium),
+        Text('What’s your email?', style: AppTextStyles.titleMedium),
         const SizedBox(height: AppSpacing.sm),
         Text(
-          'We\'ll send you a 6-digit code — no password drama.',
+          'We’ll send you a code. No password to remember.',
           style: AppTextStyles.bodyMedium,
         ),
         const SizedBox(height: AppSpacing.xxxl),
@@ -222,6 +211,11 @@ class _EmailOtpScreenState extends ConsumerState<EmailOtpScreen> {
           decoration: InputDecoration(
             hintText: 'you@example.com',
             hintStyle: AppTextStyles.bodyMedium,
+            prefixIcon: Icon(
+              Icons.mail_outline,
+              size: 20,
+              color: AppColors.textSecondary,
+            ),
           ),
           onSubmitted: (_) => _sendOtp(),
         ),
@@ -230,9 +224,16 @@ class _EmailOtpScreenState extends ConsumerState<EmailOtpScreen> {
 
         // CTA
         _FullWidthButton(
-          label: 'Send code',
+          label: 'Send me a code',
           onTap: isLoading ? null : _sendOtp,
           isLoading: isLoading,
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        Center(
+          child: Text(
+            'New here? The same code creates your account.',
+            style: AppTextStyles.bodySmall,
+          ),
         ),
       ],
     );
@@ -282,14 +283,14 @@ class _EmailOtpScreenState extends ConsumerState<EmailOtpScreen> {
               ? TextButton(
                   onPressed: _sendOtp,
                   child: Text(
-                    'Resend code',
+                    'Send a new code',
                     style: AppTextStyles.bodySemibold.copyWith(
-                      color: AppColors.marigold,
+                      decoration: TextDecoration.underline,
                     ),
                   ),
                 )
               : Text(
-                  'Resend OTP in 0:${_secondsLeft.toString().padLeft(2, '0')}',
+                  'New code in 0:${_secondsLeft.toString().padLeft(2, '0')}',
                   style: AppTextStyles.bodySmall,
                 ),
         ),
@@ -338,15 +339,15 @@ class _OtpBox extends StatelessWidget {
           fillColor: AppColors.card,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(AppSpacing.radiusMedium),
-            borderSide: BorderSide(color: AppColors.cardBorder),
+            borderSide: BorderSide(color: AppColors.cardBorder, width: 1.3),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(AppSpacing.radiusMedium),
-            borderSide: BorderSide(color: AppColors.marigold, width: 1.5),
+            borderSide: BorderSide(color: AppColors.textPrimary, width: 2),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(AppSpacing.radiusMedium),
-            borderSide: BorderSide(color: AppColors.cardBorder),
+            borderSide: BorderSide(color: AppColors.cardBorder, width: 1.3),
           ),
           contentPadding: EdgeInsets.zero,
         ),
@@ -356,7 +357,8 @@ class _OtpBox extends StatelessWidget {
   }
 }
 
-class _FullWidthButton extends StatefulWidget {
+/// The one yellow button on this screen.
+class _FullWidthButton extends StatelessWidget {
   const _FullWidthButton({
     required this.label,
     required this.onTap,
@@ -367,61 +369,72 @@ class _FullWidthButton extends StatefulWidget {
   final bool isLoading;
 
   @override
-  State<_FullWidthButton> createState() => _FullWidthButtonState();
+  Widget build(BuildContext context) => PillButton(
+    label: label,
+    trailingIcon: Icons.arrow_forward,
+    onPressed: onTap,
+    loading: isLoading,
+    color: AppColors.sun,
+    foreground: AppColors.ink,
+  );
 }
 
-class _FullWidthButtonState extends State<_FullWidthButton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _scaleCtrl = AnimationController(
-    vsync: this,
-    duration: AppDurations.veryFast,
-    lowerBound: 0.96,
-    upperBound: 1.0,
-    value: 1.0,
-  );
-
-  @override
-  void dispose() {
-    _scaleCtrl.dispose();
-    super.dispose();
-  }
+/// Black header with a curved edge, and Potli sitting in the curve.
+class _Header extends StatelessWidget {
+  const _Header({required this.onBack});
+  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => _scaleCtrl.reverse(),
-      onTapUp: (_) {
-        _scaleCtrl.forward();
-        widget.onTap?.call();
-      },
-      onTapCancel: () => _scaleCtrl.forward(),
-      child: ScaleTransition(
-        scale: _scaleCtrl,
-        child: Container(
-          width: double.infinity,
-          height: 56,
-          decoration: BoxDecoration(
-            color: widget.onTap == null
-                ? AppColors.marigold.withValues(alpha: 0.4)
-                : AppColors.marigold,
-            borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+    final top = MediaQuery.paddingOf(context).top;
+    return SizedBox(
+      height: top + 232,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: ClipPath(
+              clipper: _CurveClipper(),
+              child: const ColoredBox(color: AppColors.ink),
+            ),
           ),
-          alignment: Alignment.center,
-          child: widget.isLoading
-              ? SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    color: AppColors.onBtn,
-                    strokeWidth: 2.5,
-                  ),
-                )
-              : Text(
-                  widget.label,
-                  style: AppTextStyles.button.copyWith(color: AppColors.onBtn),
-                ),
-        ),
+          Positioned(
+            left: 8,
+            top: top + 8,
+            child: IconButton(
+              tooltip: 'Back',
+              onPressed: onBack,
+              icon: const Icon(Icons.arrow_back, color: Colors.white),
+            ),
+          ),
+          Positioned(
+            left: 20,
+            top: top + 74,
+            child: const TwoLineTitle(
+              'Welcome',
+              'to Splitsa',
+              color: Colors.white,
+            ),
+          ),
+          const Positioned(right: 20, bottom: 0, child: PotliFace(size: 108)),
+        ],
       ),
     );
   }
+}
+
+class _CurveClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    final w = size.width / 340;
+    final h = size.height / 230;
+    return Path()
+      ..lineTo(340 * w, 0)
+      ..lineTo(340 * w, 112 * h)
+      ..cubicTo(262 * w, 112 * h, 264 * w, 216 * h, 168 * w, 216 * h)
+      ..lineTo(0, 216 * h)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(_CurveClipper old) => false;
 }

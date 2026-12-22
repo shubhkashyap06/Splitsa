@@ -15,10 +15,10 @@ import 'app_spacing.dart';
 import 'app_text_styles.dart';
 
 abstract final class AppTheme {
-  /// Plus Jakarta Sans — rounded and friendly without being childish.
+  /// Schibsted Grotesk — a plain newspaper face, easy to read at any size.
   /// Fetched once and cached by google_fonts; falls back to the system font
   /// when offline on first launch, so nothing ever blocks on the network.
-  static String? get fontFamily => GoogleFonts.plusJakartaSans().fontFamily;
+  static String? get fontFamily => GoogleFonts.schibstedGrotesk().fontFamily;
 
   static ThemeData build(SplitsaPalette p) {
     final night = p.brightness == Brightness.dark;
@@ -64,12 +64,16 @@ abstract final class AppTheme {
         filled: true,
         fillColor: p.card,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: p.cardBorder, width: 1.3),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: p.cardBorder, width: 1.3),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(color: p.jade, width: 1.5),
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: p.jade, width: 2),
         ),
         hintStyle: TextStyle(color: p.textTertiary),
         contentPadding: const EdgeInsets.symmetric(
@@ -94,11 +98,11 @@ abstract final class AppTheme {
           fontWeight: FontWeight.w600,
         ),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: p.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStatePropertyAll(p.card),
@@ -114,11 +118,7 @@ abstract final class AppTheme {
         checkColor: WidgetStatePropertyAll(p.onBtn),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: p.jade),
-      dividerTheme: DividerThemeData(
-        color: p.cardBorder,
-        thickness: 1,
-        space: 1,
-      ),
+      dividerTheme: DividerThemeData(color: p.hairline, thickness: 1, space: 1),
       pageTransitionsTheme: PageTransitionsTheme(
         builders: {
           TargetPlatform.android: CupertinoPageTransitionsBuilder(),

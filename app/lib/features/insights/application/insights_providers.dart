@@ -77,11 +77,11 @@ PotsTableData? nudgeTargetPot(Ref ref) {
 }
 
 String personaLabel(SpendPersona p) => switch (p) {
-  SpendPersona.weekendSpender => 'Weekend Spender 🎈',
-  SpendPersona.bulkBuyer => 'Bulk Buyer 🛒',
-  SpendPersona.consistent => 'Steady Spender 📊',
-  SpendPersona.highFixedCost => 'Fixed-Cost Heavy 🏠',
-  SpendPersona.coldStart => 'Just getting started ✨',
+  SpendPersona.weekendSpender => 'Weekend spender',
+  SpendPersona.bulkBuyer => 'Bulk buyer',
+  SpendPersona.consistent => 'Steady spender',
+  SpendPersona.highFixedCost => 'Mostly rent and bills',
+  SpendPersona.coldStart => 'Just getting started',
 };
 
 String personaExplainer(SpendPersona p, SpendFeatureData f) => switch (p) {

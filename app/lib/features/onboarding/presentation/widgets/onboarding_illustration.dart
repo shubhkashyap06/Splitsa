@@ -1,544 +1,277 @@
-/// Onboarding illustrations — three small, looping, calm animations built
-/// from shapes (no image assets), matching the redesign canvas:
-///   split  — a bill card pops in while "who paid" chips float around it
-///   settle — a swipe-to-settle pill that slides, fills, and checks itself
-///   save   — a sage ring fills while a seedling sprouts two leaves
-/// All of them sit on the active Day/Night palette and honour reduce-motion.
+/// The three intro pictures. Each one shows what the app really does, built
+/// from the same cards the app uses. Always black and white on yellow, in Day
+/// and in Night.
 library;
-
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../shared/widgets/motion.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/icon_badge.dart';
+import '../../../../shared/widgets/potli_face.dart';
 
-enum IllustrationType { split, settle, save }
+enum IllustrationType { split, speak, private }
 
 class OnboardingIllustration extends StatelessWidget {
   const OnboardingIllustration({super.key, required this.type});
   final IllustrationType type;
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 300,
-      height: 300,
-      child: switch (type) {
-        IllustrationType.split => const _SplitArt(),
-        IllustrationType.settle => const _SettleArt(),
-        IllustrationType.save => const _SaveArt(),
-      },
-    );
-  }
-}
-
-/// Pops in with a springy overshoot after [delay].
-class _Pop extends StatefulWidget {
-  const _Pop({required this.child, this.delay = Duration.zero});
-  final Widget child;
-  final Duration delay;
-
-  @override
-  State<_Pop> createState() => _PopState();
-}
-
-class _PopState extends State<_Pop> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 650),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    Future<void>.delayed(widget.delay, () {
-      if (mounted) _c.forward();
-    });
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (Motion.reduced(context)) return widget.child;
-    return ScaleTransition(
-      scale: CurvedAnimation(parent: _c, curve: Curves.easeOutBack),
-      child: FadeTransition(opacity: _c, child: widget.child),
-    );
-  }
-}
-
-Widget _chip(
-  String text, {
-  required Color bg,
-  required Color fg,
-  Widget? lead,
-}) {
-  return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-    decoration: BoxDecoration(
-      color: bg,
-      borderRadius: BorderRadius.circular(20),
-      boxShadow: AppColors.cardShadow,
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (lead != null) ...[lead, const SizedBox(width: 8)],
-        Text(
-          text,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: fg,
-          ),
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: FittedBox(
+      child: SizedBox(
+        width: 340,
+        height: 376,
+        child: DefaultTextStyle.merge(
+          style: const TextStyle(color: AppColors.ink, fontSize: 14),
+          child: switch (type) {
+            IllustrationType.split => const _SplitArt(),
+            IllustrationType.speak => const _SpeakArt(),
+            IllustrationType.private => const _PrivateArt(),
+          },
         ),
-      ],
+      ),
     ),
   );
 }
 
-Widget _dot(Color c, [double s = 26]) => Container(
-  width: s,
-  height: s,
-  decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+final _bold = TextStyle(
+  fontFamily: AppTextStyles.family(FontWeight.w700),
+  fontWeight: FontWeight.w700,
 );
+final _big = TextStyle(
+  fontFamily: AppTextStyles.family(FontWeight.w800),
+  fontSize: 27,
+  fontWeight: FontWeight.w800,
+  letterSpacing: -0.8,
+  height: 1.1,
+);
+const _muted = TextStyle(fontSize: 13, color: Color(0xFF625E56));
 
-// ── 1. Split ─────────────────────────────────────────────────────────────
+BoxDecoration _paper({Color color = Colors.white, double radius = 12}) =>
+    BoxDecoration(
+      color: color,
+      border: Border.all(color: AppColors.ink, width: 1.4),
+      borderRadius: BorderRadius.circular(radius),
+    );
 
+/// One bill, torn into four equal shares.
 class _SplitArt extends StatelessWidget {
   const _SplitArt();
 
+  static const _shares = [
+    ('You', 30.0, 98.0, -4.0),
+    ('Aditi', 72.0, 164.0, 3.0),
+    ('Kabir', 38.0, 231.0, -3.0),
+    ('Meera', 82.0, 298.0, 4.0),
+  ];
+
   @override
-  Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      Positioned(
+        left: 34,
+        top: 26,
+        width: 272,
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          color: AppColors.ink,
+          child: DefaultTextStyle.merge(
+            style: _bold.copyWith(fontSize: 16, color: Colors.white),
+            child: const Row(
+              children: [
+                Expanded(child: Text('Beach shack dinner')),
+                Text('₹3,800'),
+              ],
+            ),
+          ),
+        ),
+      ),
+      for (final (name, x, y, tilt) in _shares)
         Positioned(
-          left: 60,
-          top: 46,
-          child: _Pop(
+          left: x,
+          top: y,
+          width: 226,
+          child: Transform.rotate(
+            angle: tilt * 3.14159 / 180,
             child: Container(
-              width: 180,
-              height: 208,
-              padding: const EdgeInsets.all(20),
-              decoration: AppColors.cardDecoration(radius: 28),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              decoration: _paper(radius: 0),
+              child: Row(
                 children: [
-                  Text(
-                    'PIZZA NIGHT',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: .6,
-                      color: AppColors.textTertiary,
+                  Container(
+                    width: 36,
+                    height: 36,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.sun,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.ink, width: 1.3),
                     ),
+                    child: Text(name[0], style: _bold),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '₹1,350',
-                    style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -1,
-                      color: AppColors.textPrimary,
-                    ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(name, style: _bold.copyWith(fontSize: 15)),
                   ),
-                  const SizedBox(height: 10),
-                  Divider(color: AppColors.fog, height: 1),
-                  const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Each',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      Text(
-                        '₹450',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Spacer(),
-                  Row(
-                    children: [
-                      _dot(const Color(0xFFF4C99A)),
-                      const SizedBox(width: 6),
-                      _dot(const Color(0xFFA9D3C6)),
-                      const SizedBox(width: 6),
-                      _dot(const Color(0xFFC9C0EE)),
-                    ],
-                  ),
+                  Text('₹950', style: _bold.copyWith(fontSize: 17)),
                 ],
               ),
             ),
           ),
         ),
-        Positioned(
-          left: 0,
-          top: 18,
-          child: Floating(
-            amplitude: 10,
-            child: _Pop(
-              delay: const Duration(milliseconds: 350),
-              child: _chip(
-                'Aditi paid',
-                bg: AppColors.card,
-                fg: AppColors.textPrimary,
-                lead: _dot(const Color(0xFFF4C99A), 20),
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          right: 0,
-          top: 140,
-          child: Floating(
-            amplitude: 8,
-            phase: .4,
-            rotate: .06,
-            period: const Duration(seconds: 5),
-            child: _Pop(
-              delay: const Duration(milliseconds: 550),
-              child: _chip(
-                '+₹900 back',
-                bg: AppColors.jadeTint,
-                fg: AppColors.jadeInk,
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          left: 18,
-          bottom: 4,
-          child: Floating(
-            amplitude: 9,
-            phase: .7,
-            child: _Pop(
-              delay: const Duration(milliseconds: 750),
-              child: _chip(
-                'split 3 ways',
-                bg: AppColors.lilacTint,
-                fg: AppColors.lilacInk,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+    ],
+  );
 }
 
-// ── 2. Settle ────────────────────────────────────────────────────────────
+/// Say it, and it becomes a saved expense.
+class _SpeakArt extends StatelessWidget {
+  const _SpeakArt();
 
-class _SettleArt extends StatefulWidget {
-  const _SettleArt();
-
-  @override
-  State<_SettleArt> createState() => _SettleArtState();
-}
-
-class _SettleArtState extends State<_SettleArt>
-    with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 3200),
-  )..repeat();
+  static const _wave = [
+    8.0, 18.0, 30.0, 14.0, 36.0, 22.0, 42.0, 26.0, //
+    12.0, 32.0, 20.0, 38.0, 16.0, 26.0, 10.0,
+  ];
 
   @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  /// 0 → 1 → hold → 0 over one loop, eased like a thumb drag.
-  double _slide(double t) {
-    if (t < .12) return 0;
-    if (t < .55) return Curves.easeInOutCubic.transform((t - .12) / .43);
-    if (t < .8) return 1;
-    return 1 - Curves.easeInOutCubic.transform((t - .8) / .2);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    const trackW = 268.0;
-    const knob = 56.0;
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Positioned(
-          top: 40,
-          child: _Pop(
-            child: Container(
-              width: 270,
-              padding: const EdgeInsets.all(22),
-              decoration: AppColors.cardDecoration(radius: 28),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'You pay Aditi',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textTertiary,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '₹230',
-                    style: TextStyle(
-                      fontSize: 40,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -1.2,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  Text(
-                    'via any UPI app',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textTertiary,
-                    ),
-                  ),
-                ],
-              ),
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Positioned(
+        left: 24,
+        top: 26,
+        width: 262,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          decoration: const BoxDecoration(
+            color: AppColors.ink,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(22),
+              topRight: Radius.circular(22),
+              bottomRight: Radius.circular(22),
+              bottomLeft: Radius.circular(4),
             ),
           ),
-        ),
-        Positioned(
-          bottom: 40,
-          child: AnimatedBuilder(
-            animation: _c,
-            builder: (ctx, _) {
-              final p = Motion.reduced(ctx) ? 0.0 : _slide(_c.value);
-              final checked =
-                  !Motion.reduced(ctx) && _c.value > .5 && _c.value < .82;
-              return SizedBox(
-                width: trackW,
-                height: 64,
-                child: Stack(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: 44,
+                child: Row(
                   children: [
-                    Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.fog,
-                        borderRadius: BorderRadius.circular(32),
-                      ),
-                    ),
-                    Positioned(
-                      left: 4,
-                      top: 4,
-                      bottom: 4,
-                      child: Container(
-                        width: knob + p * (trackW - knob - 8),
+                    for (final h in _wave)
+                      Container(
+                        width: 4,
+                        height: h,
+                        margin: const EdgeInsets.only(right: 4),
                         decoration: BoxDecoration(
-                          color: AppColors.marigoldTint,
-                          borderRadius: BorderRadius.circular(28),
+                          color: AppColors.sun,
+                          borderRadius: BorderRadius.circular(2),
                         ),
                       ),
-                    ),
-                    Center(
-                      child: Text(
-                        'Swipe to settle',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 4 + p * (trackW - knob - 8),
-                      top: 4,
-                      child: Container(
-                        width: knob,
-                        height: knob,
-                        decoration: BoxDecoration(
-                          color: AppColors.btn,
-                          shape: BoxShape.circle,
-                        ),
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 200),
-                          child: Icon(
-                            checked
-                                ? Icons.check_rounded
-                                : Icons.arrow_forward_rounded,
-                            key: ValueKey(checked),
-                            color: AppColors.onBtn,
-                          ),
-                        ),
-                      ),
-                    ),
                   ],
                 ),
-              );
-            },
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '“Chai twenty rupees”',
+                style: _bold.copyWith(fontSize: 20, color: Colors.white),
+              ),
+            ],
           ),
         ),
-      ],
-    );
-  }
+      ),
+      const Positioned(left: 14, top: 176, child: PotliFace(size: 168)),
+      Positioned(
+        right: 18,
+        top: 200,
+        width: 142,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: _paper(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const IconBadge(icon: Icons.local_cafe_outlined, sunny: true),
+              const SizedBox(height: 9),
+              Text('Chai', style: _bold.copyWith(fontSize: 16)),
+              const Text('Food, today', style: _muted),
+              const SizedBox(height: 4),
+              Text('₹20', style: _big),
+              const SizedBox(height: 2),
+              Text('Saved', style: _bold),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
-// ── 3. Save ──────────────────────────────────────────────────────────────
-
-class _SaveArt extends StatefulWidget {
-  const _SaveArt();
-
-  @override
-  State<_SaveArt> createState() => _SaveArtState();
-}
-
-class _SaveArtState extends State<_SaveArt>
-    with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2400),
-  )..forward();
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
+/// The same person, seen by themselves and by a roommate.
+class _PrivateArt extends StatelessWidget {
+  const _PrivateArt();
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Breathing(
-          child: Container(
-            width: 230,
-            height: 230,
-            decoration: BoxDecoration(
-              color: AppColors.jadeTint,
-              shape: BoxShape.circle,
-            ),
-          ),
+    Widget hidden(double width) => Container(
+      width: width,
+      height: 20,
+      decoration: BoxDecoration(
+        color: AppColors.ink,
+        borderRadius: BorderRadius.circular(3),
+      ),
+    );
+    Widget card(double tilt, List<Widget> children) => Transform.rotate(
+      angle: tilt * 3.14159 / 180,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: _paper(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: children,
         ),
-        AnimatedBuilder(
-          animation: _c,
-          builder: (ctx, _) {
-            final t = Motion.reduced(ctx) ? 1.0 : _c.value;
-            return CustomPaint(
-              size: const Size(190, 190),
-              painter: _SproutPainter(
-                ring:
-                    Curves.easeOutCubic.transform((t / .75).clamp(0, 1)) * .68,
-                stem: Curves.easeOutBack.transform(
-                  ((t - .12) / .5).clamp(0, 1),
-                ),
-                leafA: Curves.easeOutBack.transform(
-                  ((t - .45) / .3).clamp(0, 1),
-                ),
-                leafB: Curves.easeOutBack.transform(
-                  ((t - .55) / .3).clamp(0, 1),
-                ),
-                track: AppColors.fog,
-                sage: AppColors.jade,
-              ),
-            );
-          },
+      ),
+    );
+
+    return Stack(
+      children: [
+        Positioned(
+          left: 24,
+          top: 28,
+          width: 236,
+          child: card(-2, [
+            Text('What you see', style: _bold),
+            const SizedBox(height: 10),
+            const Text('Salary', style: _muted),
+            Text('₹65,000', style: _big),
+            const SizedBox(height: 8),
+            const Text('Budget', style: _muted),
+            Text('₹30,000', style: _big),
+          ]),
         ),
         Positioned(
-          bottom: 6,
-          child: _Pop(
-            delay: const Duration(milliseconds: 1500),
-            child: _chip(
-              '₹340 saved this week',
-              bg: AppColors.card,
-              fg: AppColors.jadeInk,
+          right: 22,
+          top: 206,
+          width: 236,
+          child: card(3, [
+            Row(
+              children: [
+                Expanded(child: Text('What Aditi sees', style: _bold)),
+                const Icon(Icons.lock_outline, size: 20, color: AppColors.ink),
+              ],
             ),
-          ),
+            const SizedBox(height: 10),
+            const Text('Salary', style: _muted),
+            const SizedBox(height: 5),
+            hidden(128),
+            const SizedBox(height: 8),
+            const Text('Budget', style: _muted),
+            const SizedBox(height: 5),
+            hidden(112),
+          ]),
         ),
       ],
     );
   }
-}
-
-class _SproutPainter extends CustomPainter {
-  _SproutPainter({
-    required this.ring,
-    required this.stem,
-    required this.leafA,
-    required this.leafB,
-    required this.track,
-    required this.sage,
-  });
-  final double ring;
-  final double stem;
-  final double leafA;
-  final double leafB;
-  final Color track;
-  final Color sage;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.width / 2 - 8;
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 12
-      ..strokeCap = StrokeCap.round;
-    canvas.drawCircle(c, r, stroke..color = track);
-    canvas.drawArc(
-      Rect.fromCircle(center: c, radius: r),
-      -math.pi / 2,
-      2 * math.pi * ring,
-      false,
-      stroke..color = sage,
-    );
-
-    // Stem grows from the bottom.
-    final base = c + const Offset(0, 46);
-    final top = base - Offset(0, 54 * stem);
-    canvas.drawLine(
-      base,
-      top,
-      Paint()
-        ..color = sage
-        ..strokeWidth = 5
-        ..strokeCap = StrokeCap.round,
-    );
-
-    void leaf(double grow, double dir, Color color, double y) {
-      if (grow <= 0) return;
-      final anchor = base - Offset(0, y);
-      canvas.save();
-      canvas.translate(anchor.dx, anchor.dy);
-      canvas.scale(grow);
-      final path = Path()
-        ..moveTo(0, 0)
-        ..cubicTo(0, -18, dir * 14, -28, dir * 32, -28)
-        ..cubicTo(dir * 32, -10, dir * 18, 0, 0, 0)
-        ..close();
-      canvas.drawPath(path, Paint()..color = color);
-      canvas.restore();
-    }
-
-    leaf(leafA, 1, const Color(0xFF7FBFAE), 40);
-    leaf(leafB, -1, const Color(0xFFA9D3C6), 28);
-  }
-
-  @override
-  bool shouldRepaint(_SproutPainter old) =>
-      old.ring != ring ||
-      old.stem != stem ||
-      old.leafA != leafA ||
-      old.leafB != leafB;
 }

@@ -58,7 +58,7 @@ class _ExpenseTypeSheetState extends ConsumerState<ExpenseTypeSheet> {
         border: Border.all(
           color: AppColors.textPrimary.withValues(alpha: 0.08),
         ),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.xl,
@@ -117,10 +117,8 @@ class _ExpenseTypeSheetState extends ConsumerState<ExpenseTypeSheet> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'WHICH GROUP?',
-                              style: AppTextStyles.labelCaps.copyWith(
-                                color: AppColors.textSecondary,
-                              ),
+                              'Which room?',
+                              style: AppTextStyles.bodySemibold,
                             ),
                             const SizedBox(height: AppSpacing.md),
                             if (rooms.isEmpty)
@@ -184,16 +182,12 @@ class _ExpenseTypeSheetState extends ConsumerState<ExpenseTypeSheet> {
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
-          color: active
-              ? AppColors.marigold.withValues(alpha: 0.12)
-              : AppColors.textPrimary.withValues(alpha: 0.05),
+          color: active ? AppColors.sun : AppColors.card,
           border: Border.all(
-            color: active
-                ? AppColors.marigold.withValues(alpha: 0.5)
-                : AppColors.textPrimary.withValues(alpha: 0.08),
-            width: active ? 1.5 : 1,
+            color: active ? AppColors.ink : AppColors.cardBorder,
+            width: 1.3,
           ),
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -202,15 +196,13 @@ class _ExpenseTypeSheetState extends ConsumerState<ExpenseTypeSheet> {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: active
-                    ? AppColors.marigold.withValues(alpha: 0.18)
-                    : AppColors.textPrimary.withValues(alpha: 0.07),
-                borderRadius: BorderRadius.circular(16),
+                color: active ? Colors.white : AppColors.fog,
+                borderRadius: BorderRadius.circular(10),
               ),
               alignment: Alignment.center,
               child: Icon(
                 icon,
-                color: active ? AppColors.marigold : AppColors.textSecondary,
+                color: active ? AppColors.ink : AppColors.textPrimary,
                 size: 20,
               ),
             ),
@@ -218,15 +210,13 @@ class _ExpenseTypeSheetState extends ConsumerState<ExpenseTypeSheet> {
             Text(
               title,
               style: AppTextStyles.bodySemibold.copyWith(
-                color: active ? AppColors.textPrimary : AppColors.textSecondary,
+                color: active ? AppColors.ink : AppColors.textPrimary,
               ),
             ),
             Text(
               sub,
               style: AppTextStyles.bodySmall.copyWith(
-                color: active
-                    ? AppColors.textSecondary
-                    : AppColors.textTertiary,
+                color: active ? AppColors.ink : AppColors.textSecondary,
               ),
             ),
           ],
@@ -247,15 +237,12 @@ class _ExpenseTypeSheetState extends ConsumerState<ExpenseTypeSheet> {
             vertical: AppSpacing.md,
           ),
           decoration: BoxDecoration(
-            color: active
-                ? AppColors.marigold.withValues(alpha: 0.1)
-                : AppColors.textPrimary.withValues(alpha: 0.04),
+            color: active ? AppColors.sun : AppColors.card,
             border: Border.all(
-              color: active
-                  ? AppColors.marigold.withValues(alpha: 0.4)
-                  : AppColors.textPrimary.withValues(alpha: 0.07),
+              color: active ? AppColors.ink : AppColors.cardBorder,
+              width: 1.3,
             ),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(10),
           ),
           child: Row(
             children: [
@@ -263,15 +250,13 @@ class _ExpenseTypeSheetState extends ConsumerState<ExpenseTypeSheet> {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: active
-                      ? AppColors.marigold.withValues(alpha: 0.15)
-                      : AppColors.textPrimary.withValues(alpha: 0.07),
-                  borderRadius: BorderRadius.circular(12),
+                  color: active ? Colors.white : AppColors.fog,
+                  borderRadius: BorderRadius.circular(9),
                 ),
                 alignment: Alignment.center,
                 child: Icon(
                   roomIcon(r.room.icon),
-                  color: active ? AppColors.marigold : AppColors.textSecondary,
+                  color: active ? AppColors.ink : AppColors.textPrimary,
                   size: 17,
                 ),
               ),
@@ -283,29 +268,20 @@ class _ExpenseTypeSheetState extends ConsumerState<ExpenseTypeSheet> {
                     Text(
                       r.room.name,
                       style: AppTextStyles.bodySemibold.copyWith(
-                        color: active
-                            ? AppColors.textPrimary
-                            : AppColors.textSecondary,
+                        color: active ? AppColors.ink : AppColors.textPrimary,
                       ),
                     ),
                     Text(
                       '${r.memberIds.length} member${r.memberIds.length == 1 ? '' : 's'}',
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textTertiary,
+                        color: active ? AppColors.ink : AppColors.textSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
               if (active)
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: AppColors.marigold,
-                    shape: BoxShape.circle,
-                  ),
-                ),
+                const Icon(Icons.check, color: AppColors.ink, size: 20),
             ],
           ),
         ),
@@ -326,13 +302,13 @@ class _NoRoomsHint extends StatelessWidget {
         border: Border.all(
           color: AppColors.textPrimary.withValues(alpha: 0.07),
         ),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
         children: [
           Expanded(
             child: Text(
-              'No rooms yet — make one to split with friends.',
+              'No rooms yet. Make one to split with friends.',
               style: AppTextStyles.bodySmall,
             ),
           ),

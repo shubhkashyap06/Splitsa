@@ -115,7 +115,7 @@ class _SwipeToConfirmSliderState extends State<SwipeToConfirmSlider>
           decoration: BoxDecoration(
             color: const Color(0x11FFFFFF), // 7% white
             borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
-            border: Border.all(color: AppColors.cardBorder),
+            border: Border.all(color: AppColors.cardBorder, width: 1.3),
             boxShadow: AppColors.cardShadow,
           ),
           clipBehavior: Clip.hardEdge,

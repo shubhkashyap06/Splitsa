@@ -42,7 +42,7 @@ final roomSummariesProvider = AutoDisposeProvider<List<RoomSummary>?>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef RoomSummariesRef = AutoDisposeProviderRef<List<RoomSummary>?>;
-String _$roomDetailHash() => r'3a77c662d76b71bee4a6554422ffe97b663bef67';
+String _$roomDetailHash() => r'907a9a63fec381280205de120a568475071e1264';
 
 /// Copied from Dart SDK
 class _SystemHash {

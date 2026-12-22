@@ -52,13 +52,13 @@ String groupRupeeInput(String raw) {
 
 /// Stable per-person avatar tone, so "Aditi" is the same color everywhere.
 Color toneFor(String id) {
-  final tones = [
-    AppColors.marigold,
-    AppColors.jade,
-    AppColors.rust,
-    Color(0xFF7A86FF),
-    Color(0xFFB98AE0),
-    Color(0xFF8A8A8E),
+  // All light, so ink initials read on every one of them.
+  const tones = [
+    AppColors.sun,
+    Color(0xFFFFFFFF),
+    Color(0xFFECE8DD),
+    Color(0xFFFFE3A0),
+    Color(0xFFD6CFBE),
   ];
   var h = 0;
   for (final c in id.codeUnits) {
@@ -69,17 +69,17 @@ Color toneFor(String id) {
 
 /// Category key → icon, shared by every feed/list.
 IconData categoryIcon(String key) => switch (key) {
-  'food' => Icons.restaurant,
-  'travel' => Icons.flight,
-  'home' || 'rent' || 'electricity' || 'wifi' || 'gas' => Icons.home,
-  'entertainment' => Icons.celebration,
-  'health' => Icons.favorite,
-  'shopping' => Icons.shopping_bag,
-  _ => Icons.receipt_long,
+  'food' => Icons.restaurant_outlined,
+  'travel' => Icons.luggage_outlined,
+  'home' || 'rent' || 'electricity' || 'wifi' || 'gas' => Icons.home_outlined,
+  'entertainment' => Icons.celebration_outlined,
+  'health' => Icons.favorite_outline,
+  'shopping' => Icons.shopping_bag_outlined,
+  _ => Icons.receipt_long_outlined,
 };
 
 String categoryLabel(String key) => switch (key) {
-  'food' => 'Food & Drinks',
+  'food' => 'Food',
   'travel' => 'Travel',
   'home' => 'Home',
   'rent' => 'Rent',
