@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Splitsa screens</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d1c1a;--paper:#f8f6f1;--white:#fff;--sun:#ffc233;--mute:#6a665e;--line:#1d1c1a}
+*{box-sizing:border-box;min-width:0;margin:0}
+body{background:#232323;color:var(--ink);font:14px/1.35 'Schibsted Grotesk',Arial,sans-serif;padding:32px 24px 60px}
+.board{display:flex;flex-wrap:wrap;gap:36px 28px;max-width:1500px;margin:0 auto}
+figure{width:340px}
+figcaption{color:#b9b6af;font-size:15px;margin-bottom:10px}
+.ph{width:340px;height:730px;background:var(--paper);position:relative;overflow:hidden}
+.sun{background:var(--sun)}
+.st{height:40px;padding:14px 22px 0;display:flex;justify-content:space-between;font-weight:700;font-size:13px}
+.st svg{width:44px;height:12px}
+.in{padding:0 18px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1{font-size:33px;line-height:1.04;font-weight:800;letter-spacing:-.02em}
+h1 span{font-weight:400;display:block}
+h2{font-size:17px;font-weight:800;letter-spacing:-.01em}
+b{font-weight:700}
+.sm{font-size:13px;color:var(--mute)}
+.row{display:flex;align-items:center;gap:11px}
+.sp{flex:1}
+.card{background:var(--white);border:1.3px solid var(--line);border-radius:12px;padding:13px 14px}
+.card.y{background:var(--sun)}
+.num{font-size:27px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.btn{background:var(--ink);color:#fff;border-radius:30px;height:52px;display:flex;align-items:center;justify-content:center;gap:9px;font-weight:700;font-size:16px}
+.btn.y{background:var(--sun);color:var(--ink);border:1.3px solid var(--line)}
+.pill{display:inline-block;border:1.3px solid var(--line);border-radius:20px;padding:5px 13px;font-weight:700;font-size:13px;background:#fff;white-space:nowrap}
+.pill.k{background:var(--ink);color:#fff}
+.av{width:36px;height:36px;border-radius:50%;border:1.3px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:14px;flex:none;background:#fff}
+.hd{display:flex;align-items:center;justify-content:space-between;padding:6px 18px 12px;text-align:center}
+.hd .av{background:var(--sun)}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:17px 0 9px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.li{display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:1px solid #dcd8ce}
+.li:last-child{border:0}
+.li .a{text-align:right;font-weight:700;white-space:nowrap}
+.ic{width:36px;height:36px;border-radius:9px;background:#ece8dd;display:grid;place-items:center;flex:none}
+/* tab bar */
+.nav{position:absolute;left:14px;right:14px;bottom:14px;height:58px;background:var(--ink);border-radius:30px;display:grid;grid-template-columns:1fr 1fr 74px 1fr 1fr;place-items:center;color:#fff}
+.nav i{width:42px;height:42px;border-radius:50%;display:grid;place-items:center}
+.nav i.on{background:var(--sun);color:var(--ink)}
+.nav .po{width:70px;height:70px;border-radius:50%;background:#fff;border:3px solid var(--ink);margin-top:-26px;display:grid;place-items:center}
+.nav .po svg{width:48px;height:48px}
+/* onboarding */
+.on1{position:absolute;inset:0;padding:0 24px 22px;display:flex;flex-direction:column}
+.art{height:376px;position:relative;margin:0 -24px}
+.on1 p{margin:12px 0 auto;font-size:15px}
+.dots{display:flex;gap:6px;justify-content:center;margin:12px 0}
+.dots i{width:7px;height:7px;border-radius:50%;background:#fff}
+.dots i.on{width:22px;border-radius:5px;background:var(--ink)}
+.lg{text-align:center;margin-top:13px;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.bill{position:absolute;background:#fff;border:1.5px solid var(--ink);width:226px;padding:11px 14px;display:flex;align-items:center;gap:10px}
+.bill .sp{font-weight:700;font-size:15px}
+.bub{position:absolute;border-radius:22px;padding:14px 18px;font-weight:700}
+/* charts */
+.dg{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px}
+.dg i{aspect-ratio:1;border-radius:50%;background:#e6e1d5;display:grid;place-items:center}
+.dg i::before{content:"";width:var(--s);height:var(--s);border-radius:50%;background:var(--ink)}
+.dg i.t{outline:2px solid var(--sun);outline-offset:1px}
+.dg i.f{background:none;border:1.2px dashed #bdb7a8}
+.bar{height:20px;background:#ece8dd;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink)}
+.bar i.y{background:var(--sun);border-right:1.3px solid var(--line)}
+.wk{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;align-items:end;text-align:center;font-size:13px}
+.wk i{display:block;background:var(--ink);border-radius:5px 5px 0 0;margin:4px 0 5px}
+.wk .n i{background:var(--sun);border:1.3px solid var(--line);border-bottom:0}
+.fd{border:1.3px solid var(--line);border-radius:10px;height:54px;display:flex;align-items:center;gap:11px;padding:0 14px;background:#fff;color:var(--mute);font-size:15px}
+.red{display:inline-block;height:20px;border-radius:3px;background:var(--ink)}
+@media(max-width:400px){body{padding:20px 8px}.board{justify-content:center}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol>
+  <symbol id="ppl" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c0-4 2.600-6 6-6s6 2 6 6M16 5a3.200 3.200 0 010 6M18 14.500c2 .8 3 2.700 3 5.500"/></symbol>
+  <symbol id="jar" viewBox="0 0 24 24"><path d="M8 4h8M9 4v3L6 10v9h12v-9l-3-3V4M6 14h12"/></symbol>
+  <symbol id="cht" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V5M19 20v-10"/></symbol>
+  <symbol id="msg" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-4 4v-4H4z"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="go" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+  <symbol id="mail" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></symbol>
+  <symbol id="inv" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.600"/><path d="M3.500 20c0-4 2.800-6 6.500-6 1.500 0 2.800.3 3.800 1M18 13v7M14.500 16.500h7"/></symbol>
+  <symbol id="cup" viewBox="0 0 24 24"><path d="M5 9h11v6a4 4 0 01-4 4H9a4 4 0 01-4-4zM16 10h2a2 2 0 010 5h-2M9 3v3M12.500 3v3"/></symbol>
+  <symbol id="milk" viewBox="0 0 24 24"><path d="M8 3h8v3l2 4v11H6V10l2-4zM6 12h12"/></symbol>
+  <symbol id="bed" viewBox="0 0 24 24"><path d="M3 19V6M3 16h18v3M21 16v-3a3 3 0 00-3-3h-8v6M6.500 12h.01"/></symbol>
+  <symbol id="car" viewBox="0 0 24 24"><path d="M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2"/></symbol>
+  <symbol id="eat" viewBox="0 0 24 24"><path d="M7 3v18M4 3v5a3 3 0 006 0V3M17 21V3c-3 1-4 5-4 9h4"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><path d="M5 11h14v9H5zM8 11V8a4 4 0 018 0v3"/></symbol>
+  <symbol id="cash" viewBox="0 0 24 24"><path d="M3 6h18v12H3z"/><circle cx="12" cy="12" r="2.600"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><path d="M9 6a3 3 0 016 0v5a3 3 0 01-6 0zM5 11a7 7 0 0014 0M12 18v3"/></symbol>
+  <!-- The potli: a money pouch with a face, used as the assistant -->
+  <symbol id="potli" viewBox="0 0 100 100">
+    <path d="M50 30C22 36 9 61 13 77c3 14 18 18 37 18s34-4 37-18c4-16-9-41-37-47z" fill="#ffc233" stroke="#1d1c1a" stroke-width="4"/>
+    <path d="M50 31C40 25 30 21 27 8c9 6 15 1 23 6 8-5 14 0 23-6-3 13-13 17-23 23z" fill="#ffc233" stroke="#1d1c1a" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M36 31h28M62 32l12 9M60 33l5 12" fill="none" stroke="#1d1c1a" stroke-width="4.500" stroke-linecap="round"/>
+    <ellipse cx="38" cy="63" rx="4.500" ry="7.500" fill="#1d1c1a"/><ellipse cx="62" cy="63" rx="4.500" ry="7.500" fill="#1d1c1a"/>
+    <path d="M42 78c4 5 12 5 16 0" fill="none" stroke="#1d1c1a" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="bars" viewBox="0 0 44 12"><path d="M0 8h3v4H0zM4.500 5.500h3V12h-3zM9 3h3v9H9zM13.500 0h3v12h-3zM24 1h17v10H24zM42 4h2v4h-2z" fill="currentColor"/></symbol>
+</svg>
+
+<main class="board" id="board"></main>
+
+<script>
+{
+const I=n=>`<svg class="i" aria-hidden="true"><use href="#${n}"/></svg>`;
+const potli=(s,x='')=>`<svg style="width:${s}px;height:${s}px;${x}" aria-hidden="true"><use href="#potli"/></svg>`;
+const st=(c='')=>`<div class="st" style="${c}"><span>9:41</span><svg aria-hidden="true"><use href="#bars"/></svg></div>`;
+const nav=on=>`<div class="nav">${['home','ppl','*','jar','cht'].map((n,k)=>n==='*'
+  ?`<div class="po"><svg aria-hidden="true"><use href="#potli"/></svg></div>`
+  :`<i class="${k===on?'on':''}">${I(n)}</i>`).join('')}</div>`;
+const av=(n,c='')=>`<div class="av" style="${c}">${n[0]}</div>`;
+const li=(icon,t,s,a,as='')=>`<div class="li"><div class="ic">${I(icon)}</div><div class="sp"><b>${t}</b><div class="sm">${s}</div></div><div class="a">${a}${as?`<div class="sm" style="font-weight:400">${as}</div>`:''}</div></div>`;
+
+const intro=(n,h,l,p,art)=>`<div class="ph sun">${st()}<div class="on1" style="top:40px"><div class="art">${art}</div>
+  <h1>${h}<span>${l}</span></h1><p>${p}</p>
+  <div class="dots">${[0,1,2].map(k=>`<i class="${k===n?'on':''}"></i>`).join('')}</div>
+  <div class="btn">Get started ${I('go')}</div><div class="lg">I already have an account</div></div></div>`;
+
+/* 1: one bill, torn into four equal shares */
+const art1=`<div class="bill" style="left:44px;top:26px;width:252px;padding:15px 16px;background:var(--ink);color:#fff"><div class="sp" style="font-size:17px">Beach shack dinner</div><b style="font-size:17px">₹3,800</b></div>`
+ +[['Shubh',30,98,-4],['Aditi',72,164,3],['Kabir',38,231,-3],['Meera',82,298,4]].map(([n,x,y,r])=>
+ `<div class="bill" style="left:${x}px;top:${y}px;transform:rotate(${r}deg)">${av(n,'background:var(--sun)')}<div class="sp">${n}</div><b style="font-size:17px">₹950</b></div>`).join('');
+
+/* 2: say it, and it becomes a saved expense */
+const wave=[8,18,30,14,36,22,42,26,12,32,20,38,16,26,10].map(h=>`<i style="width:4px;height:${h}px;background:var(--sun);border-radius:2px"></i>`).join('');
+const art2=`<div class="bub" style="left:24px;top:26px;background:var(--ink);color:#fff;border-bottom-left-radius:4px;width:236px"><div class="row" style="gap:4px;height:44px">${wave}</div><div style="font-size:21px;margin-top:6px">“Chai twenty rupees”</div></div>
+ ${potli(168,'position:absolute;left:14px;top:176px')}
+ <div class="card" style="position:absolute;right:18px;top:200px;width:142px"><div class="ic" style="background:var(--sun)">${I('cup')}</div><div style="margin-top:9px"><b style="font-size:16px">Chai</b><div class="sm">Food, today</div></div><div class="num" style="margin-top:4px">₹20</div><b style="font-size:13px">Saved</b></div>`;
+
+/* 3: same person, two views */
+const art3=`<div class="card" style="position:absolute;left:24px;top:28px;width:236px;padding:16px;transform:rotate(-2deg)"><b>What you see</b><div class="sm" style="margin-top:10px">Salary</div><div class="num">₹65,000</div><div class="sm" style="margin-top:8px">Budget</div><div class="num">₹30,000</div></div>
+ <div class="card" style="position:absolute;right:22px;top:206px;width:236px;padding:16px;transform:rotate(3deg)"><div class="row"><b class="sp">What Aditi sees</b>${I('lock')}</div><div class="sm" style="margin:10px 0 5px">Salary</div><span class="red" style="width:128px"></span><div class="sm" style="margin:5px 0 5px">Budget</div><span class="red" style="width:112px"></span></div>`;
+
+/* Login, with the curved header */
+const login=`<div class="ph"><svg viewBox="0 0 340 236" style="position:absolute;top:0;width:340px;height:236px" aria-hidden="true"><path d="M0 0h340v112c-78 0-76 104-172 104H0z" fill="#1d1c1a"/></svg>
+ <div style="position:relative">${st('color:#fff')}<div class="in" style="color:#fff;padding-top:14px">${I('back')}<h1 style="margin-top:28px">Welcome<span>to Splitsa</span></h1></div>
+ ${potli(104,'position:absolute;right:20px;top:128px')}
+ <div class="in" style="padding-top:112px"><h2 style="font-size:21px">What’s your email?</h2><p class="sm" style="margin:5px 0 18px;font-size:15px">We’ll send you a code. No password to remember.</p>
+ <div class="fd">${I('mail')} you@example.com</div><div class="btn y" style="margin-top:14px">Send me a code ${I('go')}</div></div></div>
+ <p class="sm in" style="position:absolute;bottom:26px;width:100%;text-align:center">New here? The same code creates your account.</p></div>`;
+
+/* Home. Spend per day, 1 to 22 December */
+const day={2:1800,3:12000,5:333,6:450,8:300,10:780,12:1100,13:620,15:220,17:207,18:450,21:140,22:20};
+const dots=Array.from({length:31},(_,k)=>k+1).map(d=>{const v=day[d]||0,s=!v?0:v>5000?100:v>900?74:v>400?54:v>100?38:24;
+  return `<i class="${d===22?'t':d>22?'f':''}" style="--s:${s}%"></i>`}).join('');
+const head=(t,s,r)=>`<div class="hd">${av('Shubh')}<div><b style="font-size:16px">${t}</b><div class="sm">${s}</div></div><div class="av">${I(r)}</div></div>`;
+const home=`<div class="ph">${st()}${head('Hi, Shubh','Tuesday 22 Dec','msg')}<div class="in">
+ <div class="two"><div class="card"><b>December so far</b><div class="dg">${dots}</div><div class="sm" style="margin-top:8px">Big dot, big spend</div></div>
+ <div class="card" style="display:flex;flex-direction:column"><b>Left to spend</b><div class="num" style="margin-top:12px">₹11,580</div><div class="sm">of ₹30,000</div><div class="sp"></div><div class="bar" style="height:12px"><i style="width:61.4%"></i></div><div style="margin-top:9px"><b>₹1,158 a day</b><div class="sm">for the next 10 days</div></div></div></div>
+ <div class="sec"><h2>Who owes who</h2></div>
+ <div class="two"><div class="card y"><b>You get</b><div class="num" style="margin:3px 0">₹8,640</div><div style="font-size:13px">from 3 people<br>Goa Trip</div><span class="pill" style="margin-top:9px">See who</span></div>
+ <div class="card"><b>You owe</b><div class="num" style="margin:3px 0">₹11,464</div><div class="sm">to Aditi<br>Flat 4B</div><span class="pill k" style="margin-top:9px">Pay Aditi</span></div></div>
+ <div class="sec" style="margin-bottom:0"><h2>Latest</h2><span class="sm" style="text-decoration:underline">See all</span></div>
+ ${li('cup','Chai','Just you, today','₹20')}${li('milk','Milk &amp; eggs','Flat 4B, yesterday','₹140')}</div>${nav(0)}</div>`;
+
+/* Room */
+const owe=[['Kabir',3960],['Aditi',2560],['Meera',2120]];
+const room=`<div class="ph"><div class="sun" style="padding-bottom:16px;border-bottom:1.3px solid var(--ink)">${st()}<div class="in"><div class="row" style="padding-top:6px">${I('back')}<b class="sp" style="font-size:16px;text-align:center">Goa Trip</b>${I('inv')}</div>
+ <div style="margin-top:14px">You get back</div><div class="num" style="font-size:42px">₹8,640</div></div></div>
+ <div class="in" style="padding-top:14px">${owe.map(([n,v])=>`<div class="row" style="margin-bottom:8px">${av(n)}<b style="width:46px">${n}</b><div class="bar sp"><i class="y" style="width:${v/39.6}%"></i></div><b style="width:52px;text-align:right">₹${v.toLocaleString('en-IN')}</b></div>`).join('')}
+ <div class="card row" style="margin-top:13px;padding:11px 13px">${I('cash')}<div class="sp"><b>Meera paid ₹3,000</b><div class="sm">7 Dec</div></div><span style="font-size:13px;text-decoration:underline">Not received?</span></div>
+ <div class="sec" style="margin-bottom:2px"><h2>Bills</h2><span class="sm">Your part</span></div>
+ ${li('car','Scooter rentals','Kabir paid ₹2,400','₹600')}${li('eat','Beach shack dinner','Aditi paid ₹3,800','₹950')}${li('bed','Villa booking','You paid ₹18,000','₹4,500')}</div>
+ <div class="btn" style="position:absolute;left:18px;right:18px;bottom:18px">Settle up</div></div>`;
+
+/* Assistant */
+const talk=`<div class="ph">${st()}<div class="hd"><div class="av" style="background:#fff">${I('back')}</div><b style="font-size:16px">Tell Potli</b><div style="width:36px"></div></div>
+ <div class="in"><div style="text-align:center">${potli(92)}</div>
+ <div class="bub" style="position:static;background:var(--ink);color:#fff;margin:14px 0 0 44px;border-bottom-right-radius:4px;font-size:17px;font-weight:500">I paid 900 for dinner, split with Goa Trip</div>
+ <div class="card" style="margin-top:14px;padding:16px"><div class="row"><div class="ic" style="background:var(--sun)">${I('eat')}</div><div class="sp"><b style="font-size:16px">Dinner</b><div class="sm">Goa Trip, today</div></div><div class="num">₹900</div></div>
+ <div style="display:grid;grid-template-columns:repeat(4,1fr);text-align:center;margin:15px 0;gap:6px">${['Shubh','Aditi','Kabir','Meera'].map(n=>`<div><div style="display:grid;place-items:center">${av(n)}</div><div style="font-size:13px;margin-top:4px">${n==='Shubh'?'You':n}</div><b>₹225</b></div>`).join('')}</div>
+ <div class="two"><div class="btn" style="height:44px;font-size:15px">Save</div><div class="btn" style="height:44px;font-size:15px;background:#fff;color:var(--ink);border:1.3px solid var(--ink)">Change</div></div></div>
+ <div class="sec"><h2 style="font-size:15px">You can also say</h2></div><div style="display:flex;flex-wrap:wrap;gap:7px"><span class="pill">Chai 20</span><span class="pill">What do I owe Aditi?</span><span class="pill">Set my budget to 30,000</span></div></div>
+ <div class="row" style="position:absolute;left:18px;right:18px;bottom:18px"><div class="fd sp" style="border-radius:28px">Or type it here</div><div class="av" style="width:54px;height:54px;background:var(--sun)">${I('mic')}</div></div></div>`;
+
+/* Insights */
+const cats=[['Home',12953],['Food',2940],['Health',2007],['Travel',520]];
+const weeks=[['1–7',14583],['8–14',2800],['15–21',1017],['22',20]];
+const ins=`<div class="ph">${st()}${head('Your money','December','lock')}<div class="in">
+ <div class="card"><div class="row" style="align-items:flex-start"><div class="sp"><b>Salary left</b><div class="num" style="font-size:34px;margin-top:2px">₹46,580</div></div><span class="sm" style="text-align:right">Only you<br>see this</span></div>
+ <div class="bar" style="margin-top:11px;background:var(--sun);border:1.3px solid var(--ink)"><i style="width:28.3%"></i></div><div class="row sm" style="margin-top:6px"><span class="sp">Spent ₹18,420</span><span>Salary ₹65,000</span></div></div>
+ <div class="sec"><h2>Where it went</h2></div>${cats.map(([n,v])=>`<div class="row" style="margin-bottom:8px"><span style="width:46px">${n}</span><div class="bar sp"><i style="width:${v/129.53}%"></i></div><b style="width:58px;text-align:right">₹${v.toLocaleString('en-IN')}</b></div>`).join('')}
+ <div class="sec"><h2>Week by week</h2></div><div class="wk">${weeks.map(([d,v],k)=>`<div class="${k===3?'n':''}"><b>₹${v.toLocaleString('en-IN')}</b><i style="height:${Math.max(4,v/14583*84)}px"></i>${d} Dec</div>`).join('')}</div>
+ <p style="margin-top:12px">Rent was <b>₹12,000</b> of the first week.</p></div>${nav(4)}</div>`;
+
+const S=[
+ ['Intro 1',intro(0,'One bill.','Fair shares.','Add a bill and pick the room. Everyone sees what they owe.',art1)],
+ ['Intro 2',intro(1,'Say it.','It’s saved.','Tell Potli what you spent. Skip the forms.',art2)],
+ ['Intro 3',intro(2,'Your salary','stays yours.','Roommates see shared bills. Never your salary or budget.',art3)],
+ ['Log in',login],['Home',home],['Room',room],['Voice assistant',talk],['Your money',ins]];
+document.getElementById('board').innerHTML=S.map(([n,h])=>`<figure><figcaption>${n}</figcaption>${h}</figure>`).join('');
+}
+</script>
+</body>
+</html>
