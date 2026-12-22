@@ -42,7 +42,7 @@ class BudgetSnapshot {
 @riverpod
 BudgetSnapshot? budgetSnapshot(Ref ref) {
   final me = ref.watch(currentUserIdProvider);
-  final profile = ref.watch(myProfileProvider).valueOrNull;
+  final private = ref.watch(myPrivateSettingsProvider).valueOrNull;
   final personal = ref.watch(myPersonalExpensesProvider).valueOrNull;
   final expenses = ref.watch(allExpensesProvider).valueOrNull;
   final splits = ref.watch(allSplitsProvider).valueOrNull;
@@ -79,7 +79,7 @@ BudgetSnapshot? budgetSnapshot(Ref ref) {
       .fold<int>(0, (s, c) => s + c.amountPaise);
 
   return BudgetSnapshot(
-    budgetPaise: profile?.monthlyBudgetPaise,
+    budgetPaise: private?.monthlyBudgetPaise,
     spentPaise: spent,
     savedInPotsPaise: saved,
     daysLeft: nextMonth

@@ -6,7 +6,7 @@ part of 'home_providers.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$budgetSnapshotHash() => r'c28d49f2be5ff1375e8f68cd88bb66d380629705';
+String _$budgetSnapshotHash() => r'e50e6957f60e761bd227bb560bc562edebd28c68';
 
 /// See also [budgetSnapshot].
 @ProviderFor(budgetSnapshot)

@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/money.dart';
+import '../../../data/local/device_prefs.dart';
 import '../../../data/local/local_streams.dart';
 import '../../../data/remote/session.dart';
 import '../../../data/sync/sync_engine.dart';
@@ -260,6 +261,10 @@ class _BudgetHeroCard extends ConsumerWidget {
             _NoBudget(spentPaise: snap.spentPaise)
           else
             _BudgetNumbers(snap: snap),
+          if (snap != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            _SalaryLine(snap: snap),
+          ],
           const SizedBox(height: AppSpacing.lg),
           Divider(
             color: AppColors.textPrimary.withValues(alpha: 0.06),
@@ -269,6 +274,57 @@ class _BudgetHeroCard extends ConsumerWidget {
           _OweRow(debts: debts, profiles: profiles, me: me),
           const SizedBox(height: AppSpacing.lg),
           _RemindButton(debts: debts, profiles: profiles),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Salary ₹65,000 · ₹21,400 unspent" — or a nudge to add it.
+class _SalaryLine extends ConsumerWidget {
+  const _SalaryLine({required this.snap});
+  final BudgetSnapshot snap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final salary = ref.watch(salaryProvider);
+    final unspent = salary == null
+        ? null
+        : salary - snap.spentPaise - snap.savedInPotsPaise;
+    return GestureDetector(
+      onTap: () => EditSalarySheet.show(context),
+      behavior: HitTestBehavior.opaque,
+      child: Row(
+        children: [
+          Icon(Icons.work_outline, size: 16, color: AppColors.marigold),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: salary == null
+                ? Text(
+                    'Add your salary to see what you\'ll save this month',
+                    style: AppTextStyles.bodySmall,
+                  )
+                : RichText(
+                    text: TextSpan(
+                      text: 'Salary ${formatPaise(salary)} · ',
+                      style: AppTextStyles.bodySmall,
+                      children: [
+                        TextSpan(
+                          text: unspent! >= 0
+                              ? '${formatPaise(unspent)} unspent'
+                              : '${formatPaise(-unspent)} over salary',
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: unspent >= 0
+                                ? AppColors.jade
+                                : AppColors.rust,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+          Icon(Icons.chevron_right, size: 18, color: AppColors.textTertiary),
         ],
       ),
     );

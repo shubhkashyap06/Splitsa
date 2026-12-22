@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../data/local/database.dart';
 import '../../../data/local/local_streams.dart';
 import '../../../data/remote/session.dart';
+import '../../../data/repositories/settle_repository.dart';
 import '../../../data/sync/sync_providers.dart';
 import '../../recommendations/logic_engine/debt_simplifier.dart';
 import '../domain/room_ledger.dart';
@@ -58,6 +59,7 @@ class RoomDetail {
     required this.net,
     required this.transfers,
     required this.rawDebts,
+    required this.paymentsToMe,
   });
   final RoomsTableData room;
   final List<String> memberIds;
@@ -65,6 +67,10 @@ class RoomDetail {
   final Map<String, int> net;
   final List<Settlement> transfers;
   final List<PairwiseDebt> rawDebts;
+
+  /// Recent payments others say they made to me — I can still mark these as
+  /// not received.
+  final List<SettlementsTableData> paymentsToMe;
 }
 
 /// Groups every local row by room once, so each screen doesn't re-scan.
@@ -193,6 +199,10 @@ RoomDetail? roomDetail(Ref ref, String roomId) {
       splits: ledger.splitsByRoom[roomId] ?? const [],
       settlements: ledger.settlementsByRoom[roomId] ?? const [],
     ),
+    paymentsToMe: [
+      for (final s in ledger.settlementsByRoom[roomId] ?? const [])
+        if (canRejectPayment(s, me)) s,
+    ],
   );
 }
 

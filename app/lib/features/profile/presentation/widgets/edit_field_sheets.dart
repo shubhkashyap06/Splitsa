@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/money.dart';
+import '../../../../data/local/device_prefs.dart';
 import '../../../../data/local/local_streams.dart';
 import '../../../../data/remote/session.dart';
 import '../../../../data/repositories/profile_repository.dart';
@@ -158,7 +159,7 @@ abstract final class EditBudgetSheet {
     return Consumer(
       builder: (ctx, ref, _) {
         final current = ref
-            .read(myProfileProvider)
+            .read(myPrivateSettingsProvider)
             .valueOrNull
             ?.monthlyBudgetPaise;
         return _EditSheet(
@@ -169,24 +170,59 @@ abstract final class EditBudgetSheet {
           initial: current == null ? '' : '${current ~/ 100}',
           allowClear: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          helper:
-              'Home shows what\'s left after spends and money moved to pots.',
+          helper: ref.read(salaryProvider) == null
+              ? 'Home shows what\'s left after spends and money moved to pots.'
+              : 'Tip: 80% of your salary is '
+                    '${formatPaise(ref.read(salaryProvider)! * 4 ~/ 5)} — '
+                    'leaves 20% to save.',
           onSave: (ref, v) async {
             final me = ref.read(currentUserIdProvider)!;
             if (v.trim().isEmpty) {
               return _guard(
-                () => ref
-                    .read(profileRepositoryProvider)
-                    .update(me, clearBudget: true),
+                () => ref.read(profileRepositoryProvider).setBudget(me, null),
               );
             }
             final paise = parseRupeesToPaise(v);
             if (paise == null) return 'Enter an amount like 15000';
             return _guard(
-              () => ref
-                  .read(profileRepositoryProvider)
-                  .update(me, monthlyBudgetPaise: paise),
+              () => ref.read(profileRepositoryProvider).setBudget(me, paise),
             );
+          },
+        );
+      },
+    );
+  });
+}
+
+/// Monthly salary / income. Stored in the owner-only `private_settings` row:
+/// synced across your devices, never visible to roommates.
+abstract final class EditSalarySheet {
+  static Future<void> show(BuildContext context) => showAppSheet(context, (
+    ctx,
+  ) {
+    return Consumer(
+      builder: (ctx, ref, _) {
+        final current = ref.read(salaryProvider);
+        return _EditSheet(
+          title: 'Monthly salary',
+          label: 'Salary (take-home)',
+          hint: '50000',
+          prefixText: '₹ ',
+          initial: current == null ? '' : '${current ~/ 100}',
+          allowClear: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          helper:
+              'Only you can see this — never shared with your rooms. Home '
+              'shows how much of it is still unspent.',
+          onSave: (ref, v) async {
+            if (v.trim().isEmpty) {
+              await ref.read(salaryProvider.notifier).set(null);
+              return null;
+            }
+            final paise = parseRupeesToPaise(v);
+            if (paise == null) return 'Enter an amount like 50000';
+            await ref.read(salaryProvider.notifier).set(paise);
+            return null;
           },
         );
       },

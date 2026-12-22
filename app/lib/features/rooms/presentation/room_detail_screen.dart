@@ -10,6 +10,7 @@ import '../../../data/local/database.dart';
 import '../../../data/local/local_streams.dart';
 import '../../../data/remote/session.dart';
 import '../../../data/repositories/expense_repository.dart';
+import '../../../data/repositories/settle_repository.dart';
 import '../../../shared/widgets/avatar_widget.dart';
 import '../../../shared/widgets/icon_badge.dart';
 import '../../../shared/widgets/sheets.dart';
@@ -101,6 +102,15 @@ class RoomDetailScreen extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.xl),
                 _BalanceStrip(detail: detail, me: me, name: name),
                 const SizedBox(height: AppSpacing.xl),
+                for (final p in detail.paymentsToMe)
+                  _PaymentCard(
+                    key: ValueKey(p.id),
+                    text:
+                        '${name(p.payerId)} paid you ${formatPaise(p.amountPaise)}',
+                    when: relativeDay(p.createdAt),
+                    onReject: () =>
+                        _confirmReject(context, ref, p, name(p.payerId)),
+                  ),
                 if (detail.feed.isEmpty)
                   EmptyState(
                     icon: Icons.shopping_bag_outlined,
@@ -122,7 +132,7 @@ class RoomDetailScreen extends ConsumerWidget {
                           profiles[id]?.displayName ?? '?',
                       ],
                       splitIds: item.splitUserIds,
-                      canDelete: item.expense.paidBy == me,
+                      canDelete: canDeleteExpense(item.expense, me),
                       onDelete: () =>
                           _confirmDelete(context, ref, item.expense),
                     ),
@@ -152,6 +162,50 @@ class RoomDetailScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _confirmReject(
+    BuildContext context,
+    WidgetRef ref,
+    SettlementsTableData payment,
+    String payerName,
+  ) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.card,
+        title: Text('Didn\'t get this money?', style: AppTextStyles.titleSmall),
+        content: Text(
+          '$payerName will owe ${formatPaise(payment.amountPaise)} again. Everyone in the room will see the new balance.',
+          style: AppTextStyles.bodyMedium,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              'Not received',
+              style: TextStyle(color: AppColors.rust),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await ref
+          .read(settleRepositoryProvider)
+          .rejectPayment(
+            payment,
+            byUserId: ref.read(currentUserIdProvider) ?? '',
+          );
+      if (context.mounted) showToast(context, 'Marked as not received');
+    } on SettleError catch (err) {
+      if (context.mounted) showToast(context, err.message);
+    }
   }
 
   Future<void> _confirmDelete(
@@ -341,6 +395,59 @@ class _BalanceStrip extends StatelessWidget {
     color: c,
     fontWeight: FontWeight.bold,
     fontFeatures: const [FontFeature.tabularFigures()],
+  );
+}
+
+/// A payment someone recorded to me, with a way to say it never arrived.
+class _PaymentCard extends StatelessWidget {
+  const _PaymentCard({
+    super.key,
+    required this.text,
+    required this.when,
+    required this.onReject,
+  });
+  final String text;
+  final String when;
+  final VoidCallback onReject;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+    child: Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        border: Border.all(color: AppColors.cardBorder),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        children: [
+          IconBadge(
+            icon: Icons.payments_outlined,
+            tone: AppColors.marigold,
+            size: 40,
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(text, style: AppTextStyles.bodySemibold),
+                const SizedBox(height: 2),
+                Text(when, style: AppTextStyles.bodySmall),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: onReject,
+            child: Text(
+              'Not received?',
+              style: TextStyle(color: AppColors.rust),
+            ),
+          ),
+        ],
+      ),
+    ),
   );
 }
 

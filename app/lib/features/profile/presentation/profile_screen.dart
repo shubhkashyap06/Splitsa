@@ -10,6 +10,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/money.dart';
 import '../../../data/local/database.dart';
+import '../../../data/local/device_prefs.dart';
 import '../../../data/local/local_streams.dart';
 import '../../../data/remote/session.dart';
 import '../../../core/theme/theme_mode_provider.dart';
@@ -100,10 +101,29 @@ class ProfileScreen extends ConsumerWidget {
               icon: Icons.account_balance_wallet_outlined,
               tone: AppColors.jade,
               title: 'Monthly budget',
-              value: profile?.monthlyBudgetPaise == null
-                  ? 'Not set'
-                  : formatPaise(profile!.monthlyBudgetPaise!),
+              value: switch (ref
+                  .watch(myPrivateSettingsProvider)
+                  .valueOrNull
+                  ?.monthlyBudgetPaise) {
+                null => 'Not set',
+                final b => formatPaise(b),
+              },
               onTap: () => EditBudgetSheet.show(context),
+            ),
+            _SettingsRow(
+              icon: Icons.work_outline,
+              tone: AppColors.marigold,
+              title: 'Monthly salary',
+              value: ref.watch(salaryProvider) == null
+                  ? 'Not set'
+                  : formatPaise(ref.watch(salaryProvider)!),
+              onTap: () => EditSalarySheet.show(context),
+            ),
+            _SettingsRow(
+              icon: Icons.sms_outlined,
+              tone: AppColors.jade,
+              title: 'Import from bank messages',
+              onTap: () => context.push('/messages'),
             ),
             _SettingsRow(
               icon: AppColors.isNight
@@ -261,10 +281,14 @@ class ProfileScreen extends ConsumerWidget {
     final contributions = await (db.select(
       db.potContributionsTable,
     )..where((t) => t.userId.equals(me))).get();
+    final private = await (db.select(
+      db.privateSettingsTable,
+    )..where((t) => t.id.equals(me))).getSingleOrNull();
 
     final export = {
       'exported_at': DateTime.now().toUtc().toIso8601String(),
       'profile': profile?.toJson(),
+      'private_settings': private?.toJson(),
       'personal_expenses': [for (final r in personal) r.toJson()],
       'expenses_paid': [for (final r in paid) r.toJson()],
       'my_shares': [for (final r in splits) r.toJson()],

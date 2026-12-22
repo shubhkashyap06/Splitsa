@@ -308,6 +308,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
         await repo.addSharedExpense(
           roomId: widget.ctx.roomId!,
           paidBy: payer,
+          createdBy: me,
           description: description,
           amountPaise: _totalPaise,
           category: category,
